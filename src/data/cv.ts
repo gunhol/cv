@@ -5,7 +5,13 @@ export interface Experience {
     endDate: string | "Present";
     description?: string[];
     location: string;
+    domain?: string;
     status?: "current" | "upcoming";
+}
+
+export interface Capability {
+    title: string;
+    summary: string;
 }
 
 export interface SkillCategory {
@@ -25,11 +31,27 @@ export const cvData = {
         name: "Gunnar Hollander",
         role: "Forward Deployed Engineer",
         roleStartDate: "December 2026",
+        tagline: "Turning complex business problems into shipped production software across Swiss healthcare, banking, and AI engineering.",
         summary: "Forward Deployed Engineer at Sanitas, applying over a decade of software engineering experience in Swiss banking and healthcare. I work closely with users and stakeholders to turn business needs into shipped software solutions.",
+        manifesto: "Fourteen years inside Switzerland's most demanding systems: from UBS banking engineering and ETH Zürich research to national COVID vaccination infrastructure and Sanitas healthcare. Today, I embed directly with users and stakeholders to ship software that moves the needle.",
         email: "contact@hollander.one",
         location: "Zürich, Switzerland",
         languages: ["German (native)", "Dutch (native)", "English (fluent)"]
     },
+    capabilities: [
+        {
+            title: "Forward Deployed Delivery",
+            summary: "Embedding directly with business units, product owners, and end users to translate ambiguous operational problems into live production software."
+        },
+        {
+            title: "High-Trust Distributed Systems",
+            summary: "Architecting resilient Java, Spring Boot, Go, and GraphQL backends with enterprise SAML, OAuth, Keycloak, and Kubernetes infrastructure across regulated Swiss sectors."
+        },
+        {
+            title: "AI-Native Engineering",
+            summary: "Advancing modern AI coding workflows, multi-model routing with LiteLLM and llama.cpp, and agentic engineering pipelines across development teams."
+        }
+    ] as Capability[],
     experience: [
         {
             company: "Sanitas Krankenversicherung",
@@ -37,9 +59,12 @@ export const cvData = {
             startDate: "Dec 2026",
             endDate: "Present",
             location: "Zürich",
+            domain: "Swiss Healthcare · Applied Engineering",
             status: "current",
             description: [
-                "Working closely with users and stakeholders to turn business needs into shipped software solutions"
+                "Founding member of a newly established taskforce pioneering applied, forward-deployed engineering within Sanitas IT",
+                "Embedding directly with business stakeholders and end users to turn ambiguous operational problems into shipped production software",
+                "Collaborating across blended teams of internal and external engineers to prototype, validate, and deliver solutions rapidly"
             ]
         },
         {
@@ -48,9 +73,13 @@ export const cvData = {
             startDate: "Jan 2024",
             endDate: "Nov 2026",
             location: "Zürich",
+            domain: "Swiss Healthcare · Technical Leadership & AI Pipelines",
             description: [
-                "Setting up and delivering Offer & Application projects in collaboration with business units",
-                "Sharing and improving AI tooling, solutions, and engineering pipelines"
+                "Co-led engineering delivery for the Offer & Application platform, one of Sanitas's most core, high-visibility business applications",
+                "Spearheaded AI tooling adoption within the team, establishing practical workflows, solutions, and modern engineering pipelines",
+                "Partnered directly with business units and product stakeholders to translate strategic initiatives into reliable production releases",
+                "Guided architecture decisions, code quality standards, and technical alignment across internal and external developers",
+                "Mentored team members, unblocked complex cross-system dependencies, and drove continuous improvements in delivery velocity and maintainability"
             ]
         },
         {
@@ -59,18 +88,14 @@ export const cvData = {
             startDate: "Oct 2022",
             endDate: "Dec 2023",
             location: "Zürich",
+            domain: "EdTech · Backend & Cloud Architecture",
             description: [
-                "Modelling of data structure and business processes",
-                "Feature planning in cooperation with product owners",
-                "Product responsibility",
-                "Design, implementation and architecture of microservices with Spring Boot, Go and GraphQL",
-                "Refactoring and performance optimization of existing microservices",
-                "Contact person for backend-topics",
-                "Reworking of authentication and authorization with Keycloak via Spring Security",
-                "Onboarding and coaching of new developers",
-                "Ensuring clean code principles",
-                "Incident management",
-                "Setting up and configuring Kubernetes clusters in Jelastic"
+                "Designed, architected, and delivered distributed microservices using Spring Boot, Go, and GraphQL while refactoring legacy services for higher performance",
+                "Overhauled platform authentication and authorization by integrating Keycloak with Spring Security",
+                "Owned end-to-end backend architecture and served as primary technical point of contact for core backend topics and domain data modeling",
+                "Partnered with product owners on feature planning and roadmaps with full product ownership across delivery cycles",
+                "Provisioned and configured Kubernetes clusters on Jelastic and led production incident management",
+                "Onboarded and coached engineers while upholding clean code practices and engineering quality across the team"
             ]
         },
         {
@@ -79,14 +104,13 @@ export const cvData = {
             startDate: "Apr 2021",
             endDate: "Sep 2022",
             location: "Wallisellen",
+            domain: "Swiss Healthcare · National COVID Infrastructure",
             description: [
-                "Developing COVID vaccination reporting and COVID certificate service “AD Swiss Covid Impfen”",
-                "Technical contact person for 3rd party systems",
-                "Product and server-responsibility",
-                "Supporting requirements engineer and project lead with application planning and risk assessments",
-                "Integration of SAML and OAuth authentication",
-                "Supporting and onboarding external developers",
-                "3rd level support"
+                "Engineered core components of “AD Swiss Covid Impfen”, Switzerland's national COVID vaccination reporting and certificate service",
+                "Integrated enterprise SAML and OAuth authentication flows across regulated Swiss healthcare systems",
+                "Held end-to-end product and server ownership, serving as the primary technical liaison for third-party system integrations",
+                "Advised requirements engineers and project leads on application architecture, planning, and technical risk assessments",
+                "Onboarded and supported external developers while resolving critical production escalations in 3rd-level support"
             ]
         },
         {
@@ -94,35 +118,40 @@ export const cvData = {
             role: "Software Engineer",
             startDate: "Sep 2019",
             endDate: "Mar 2021",
-            location: "Wallisellen"
+            location: "Wallisellen",
+            domain: "Swiss Healthcare · Interoperability"
         },
         {
             company: "ETH Zürich",
             role: "Software Engineer",
             startDate: "Apr 2017",
             endDate: "Aug 2019",
-            location: "Zürich"
+            location: "Zürich",
+            domain: "Academic Research · Software Engineering"
         },
         {
             company: "SapientNitro",
             role: "Quality Assurance Associate",
             startDate: "Apr 2015",
             endDate: "Mar 2017",
-            location: "Zürich"
+            location: "Zürich",
+            domain: "Enterprise Digital · Quality Engineering"
         },
         {
             company: "UBS AG",
             role: "Junior Software Engineer",
             startDate: "Oct 2013",
             endDate: "Mar 2015",
-            location: "Zürich"
+            location: "Zürich",
+            domain: "Swiss Banking · Software Engineering"
         },
         {
             company: "UBS AG",
             role: "Internship Software Engineer",
             startDate: "Aug 2012",
             endDate: "Sep 2013",
-            location: "Zürich"
+            location: "Zürich",
+            domain: "Swiss Banking · Software Engineering"
         }
     ] as Experience[],
     skills: [

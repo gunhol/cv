@@ -1,6 +1,8 @@
 ---
-import '@fontsource-variable/newsreader';
+import '@fontsource-variable/newsreader/opsz.css';
+import '@fontsource-variable/newsreader/opsz-italic.css';
 import '@fontsource-variable/instrument-sans';
+import '@fontsource-variable/jetbrains-mono';
 import '../styles/global.css';
 import { cvData } from '../data/cv';
 
@@ -37,7 +39,7 @@ const personSchema = {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#f7f4ef" data-theme-color />
+    <meta name="theme-color" content="#141210" data-theme-color />
     <meta property="og:type" content="profile" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -52,10 +54,10 @@ const personSchema = {
       (() => {
         try {
           const saved = localStorage.getItem('cv-theme');
-          if (saved === 'dark') {
-            document.documentElement.dataset.theme = 'dark';
+          if (saved === 'light') {
+            document.documentElement.dataset.theme = 'light';
             const meta = document.querySelector('[data-theme-color]');
-            if (meta) meta.setAttribute('content', '#171513');
+            if (meta) meta.setAttribute('content', '#f7f4ef');
           }
         } catch {}
       })();
@@ -80,29 +82,33 @@ const personSchema = {
         let printing = false;
         let bulkUpdating = false;
 
-        // 1. Theme toggle with circular View Transition morph
+        // 1. Theme toggle: Obsidian Monolith (default) <-> Daylight Alabaster
         const themeBtn = document.querySelector('[data-theme-toggle]');
         const moonIcon = themeBtn?.querySelector('.theme-icon-moon');
         const sunIcon = themeBtn?.querySelector('.theme-icon-sun');
         const themeColorMeta = document.querySelector('[data-theme-color]');
 
+        function isLightTheme() {
+          return document.documentElement.dataset.theme === 'light';
+        }
+
         function syncThemeUI() {
-          const isDark = document.documentElement.dataset.theme === 'dark';
-          if (themeBtn) themeBtn.setAttribute('aria-pressed', String(isDark));
+          const light = isLightTheme();
+          if (themeBtn) themeBtn.setAttribute('aria-pressed', String(!light));
           if (moonIcon && sunIcon) {
-            moonIcon.hidden = isDark;
-            sunIcon.hidden = !isDark;
+            moonIcon.hidden = !light;
+            sunIcon.hidden = light;
           }
           if (themeColorMeta) {
-            themeColorMeta.setAttribute('content', isDark ? '#171513' : '#f7f4ef');
+            themeColorMeta.setAttribute('content', light ? '#f7f4ef' : '#141210');
           }
         }
 
         function applyThemeToggle(originEvent) {
-          const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+          const nextTheme = isLightTheme() ? 'dark' : 'light';
           const commit = () => {
-            if (nextTheme === 'dark') {
-              document.documentElement.dataset.theme = 'dark';
+            if (nextTheme === 'light') {
+              document.documentElement.dataset.theme = 'light';
             } else {
               delete document.documentElement.dataset.theme;
             }
@@ -211,16 +217,17 @@ const personSchema = {
           toggleAllBtn.addEventListener('click', toggleAllDisclosures);
         }
 
-        // 4. Copy email with fallback
-        const copyBtn = document.querySelector('[data-copy-email]');
-        const copyLabel = copyBtn?.querySelector('[data-copy-label]');
-        const defaultIcon = copyBtn?.querySelector('.copy-icon-default');
-        const doneIcon = copyBtn?.querySelector('.copy-icon-done');
+        // 4. Copy email with fallback (supports hero + closing buttons)
+        const copyButtons = [...document.querySelectorAll('[data-copy-email]')];
+        const primaryCopyBtn = copyButtons[0];
+        const copyLabel = primaryCopyBtn?.querySelector('[data-copy-label]');
+        const defaultIcon = primaryCopyBtn?.querySelector('.copy-icon-default');
+        const doneIcon = primaryCopyBtn?.querySelector('.copy-icon-done');
         const liveStatus = document.querySelector('[data-copy-status]');
         let copyTimer;
 
-        async function copyEmailAddress() {
-          const email = copyBtn?.getAttribute('data-copy-email') || 'contact@hollander.one';
+        async function copyEmailAddress(sourceBtn) {
+          const email = sourceBtn?.getAttribute('data-copy-email') || 'contact@hollander.one';
           let copied = false;
           try {
             if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -258,11 +265,11 @@ const personSchema = {
           }, 2200);
         }
 
-        if (copyBtn) {
-          copyBtn.addEventListener('click', copyEmailAddress);
-        }
+        copyButtons.forEach((btn) => {
+          btn.addEventListener('click', () => copyEmailAddress(btn));
+        });
 
-        // 6. Interactive Career Timeline + Jump Helper
+        // 5. Interactive Career Timeline + Jump Helper
         const segments = [...document.querySelectorAll('.timeline-segment')];
         const slices = [...document.querySelectorAll('[data-tenure-slice]')];
         const readoutCompany = document.querySelector('[data-readout-company]');
@@ -322,7 +329,7 @@ const personSchema = {
           });
         });
 
-        // 7. Command Palette (<dialog>)
+        // 6. Command Palette (<dialog>)
         const palette = document.getElementById('command-palette');
         const paletteInput = document.querySelector('[data-palette-input]');
         const paletteEmpty = document.querySelector('[data-palette-empty]');
@@ -386,7 +393,7 @@ const personSchema = {
           if (cmd === 'email') {
             window.location.href = 'mailto:contact@hollander.one';
           } else if (cmd === 'copy') {
-            copyEmailAddress();
+            copyEmailAddress(primaryCopyBtn);
           } else if (cmd === 'theme') {
             applyThemeToggle(null);
           } else if (cmd === 'print') {
@@ -437,8 +444,14 @@ const personSchema = {
           }
         });
 
-        // 8. Sticky header elevation, Scroll Compass & Section Scrollspy
+        // 7. Scroll Compass, Living Year Odometer, Altimeter & Section Scrollspy
         const compassEl = document.querySelector('[data-scroll-compass]');
+        const odometerYearEl = document.querySelector('[data-odometer-year]');
+        const odometerCompanyEl = document.querySelector('[data-odometer-company]');
+        const mobileEraYearEl = document.querySelector('[data-mobile-era-year]');
+        const mobileEraCompanyEl = document.querySelector('[data-mobile-era-company]');
+        const altimeterLinks = [...document.querySelectorAll('[data-altimeter-target]')];
+
         const updateHeaderScroll = () => {
           if (!header) return;
           const scrolled = window.scrollY > 8;
@@ -480,43 +493,55 @@ const personSchema = {
         }
 
         const jobRecords = [...document.querySelectorAll('.job-record')];
-        if ('IntersectionObserver' in window && compassEl && jobRecords.length > 0) {
+        if ('IntersectionObserver' in window && jobRecords.length > 0) {
           const roleObserver = new IntersectionObserver(
             (entries) => {
-              if (window.scrollY < 160) {
-                compassEl.textContent = '47.38° N · Zürich';
-                return;
-              }
               const visible = entries
                 .filter((entry) => entry.isIntersecting)
                 .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
               if (visible.length === 0) return;
               const el = visible[0].target;
-              const company = (el.getAttribute('data-company') || '').split('/')[0].trim();
-              const shortCompany = company.replace(' Krankenversicherung', '').replace(' AG', '');
+              const company = el.getAttribute('data-company') || '';
+              const shortCompany = company.split('/')[0].trim().replace(' Krankenversicherung', '').replace(' AG', '');
               const dates = el.getAttribute('data-dates') || '';
-              compassEl.textContent = `${dates} · ${shortCompany}`;
+              const year = el.getAttribute('data-year') || '2026';
+
+              if (compassEl && window.scrollY >= 160) {
+                compassEl.textContent = `${dates} · ${shortCompany}`;
+              }
+              if (odometerYearEl) odometerYearEl.textContent = year;
+              if (odometerCompanyEl) odometerCompanyEl.textContent = company;
+              if (mobileEraYearEl) mobileEraYearEl.textContent = year;
+              if (mobileEraCompanyEl) mobileEraCompanyEl.textContent = shortCompany;
+
+              altimeterLinks.forEach((link) => {
+                const targetId = link.getAttribute('data-altimeter-target');
+                const targetEl = targetId ? document.getElementById(targetId) : null;
+                const sameCompany = targetEl?.getAttribute('data-company') === company;
+                link.setAttribute('data-active', String(sameCompany));
+              });
             },
-            { rootMargin: '-25% 0px -60% 0px', threshold: 0 }
+            { rootMargin: '-22% 0px -62% 0px', threshold: 0 }
           );
           jobRecords.forEach((record) => roleObserver.observe(record));
         }
 
-        // 9. Live Zürich local time
+        // 8. Live Swiss ticking clock (Europe/Zurich)
         const clockEl = document.querySelector('[data-zurich-time]');
         if (clockEl) {
           const formatter = new Intl.DateTimeFormat('en-GB', {
             timeZone: 'Europe/Zurich',
             hour: '2-digit',
             minute: '2-digit',
+            second: '2-digit',
             timeZoneName: 'short'
           });
           const updateClock = () => {
             if (document.visibilityState === 'hidden') return;
-            clockEl.textContent = `${formatter.format(new Date())} local`;
+            clockEl.textContent = formatter.format(new Date());
           };
           updateClock();
-          setInterval(updateClock, 30000);
+          setInterval(updateClock, 1000);
           document.addEventListener('visibilitychange', updateClock);
         }
       })();

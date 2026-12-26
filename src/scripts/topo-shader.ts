@@ -1,7 +1,8 @@
 /**
- * Live WebGL2 Swisstopo-inspired topographic contour shader.
- * Renders crisp fBm elevation isolines with screen-space derivative anti-aliasing,
- * spring-damped pointer ridge elevation, scroll drift, and smooth Daylight/Obsidian morphing.
+ * Live 3D Perspective WebGL2 Swiss Alpine Topographic Horizon Shader.
+ * Projects ridged multi-octave fBm terrain onto a tilted 3D coordinate plane
+ * with screen-space derivative anti-aliased isolines, receding Swisstopo survey
+ * gridlines, an atmospheric elevation scanner, and smooth Obsidian/Daylight morphing.
  */
 
 const VERTEX_SHADER = `#version 300 es
@@ -25,8 +26,8 @@ uniform float uTheme;
 out vec4 fragColor;
 
 float hash21(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
+  p = fract(p * vec2(127.1, 311.7));
+  p += dot(p, p + 34.45);
   return fract(p.x * p.y);
 }
 
@@ -41,63 +42,85 @@ float noise(vec2 p) {
   return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
-float fbm(vec2 p) {
-  float value = 0.0;
-  float amp = 0.5;
+// Ridged multi-octave fBm for crisp Alpine mountain crests
+float alpineRidge(vec2 p) {
+  float sum = 0.0;
+  float amp = 0.52;
+  float prev = 1.0;
   mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
   for (int i = 0; i < 4; i++) {
-    value += amp * noise(p);
-    p = rot * p * 2.02 + vec2(1.7, 9.2);
+    float n = 1.0 - abs(noise(p) * 2.0 - 1.0);
+    n = n * n;
+    sum += n * amp * prev;
+    prev = n * 0.85 + 0.15;
+    p = rot * p * 2.05 + vec2(1.9, 7.3);
     amp *= 0.5;
   }
-  return value;
+  return sum;
 }
 
 void main() {
   vec2 uv = gl_FragCoord.xy / uResolution.xy;
   float aspect = uResolution.x / max(uResolution.y, 1.0);
-  vec2 p = vec2(uv.x * aspect, uv.y);
 
-  // Slow glacial drift + gentle scroll elevation offset
-  vec2 drift = vec2(uTime * 0.014, uTime * 0.009 - uScroll * 0.12);
-  float elev = fbm(p * 2.15 + drift);
+  // Subtle 3D perspective projection receding toward an upper horizon
+  vec2 pShift = (uPointer - 0.5) * vec2(0.32, 0.16) * uPointerEnergy;
+  float horizonY = clamp(0.92 - uv.y * 0.68 + pShift.y * 0.12, 0.12, 1.2);
+  float depth = 1.0 / horizonY;
 
-  // Subtle ridge lift around active pointer
-  vec2 pointerPos = vec2(uPointer.x * aspect, 1.0 - uPointer.y);
-  float dist = length(p - pointerPos);
-  float ridge = exp(-dist * dist * 5.5) * 0.24 * uPointerEnergy;
-  elev += ridge;
+  vec2 world = vec2((uv.x - 0.5) * aspect * depth * 1.45, depth * 1.35);
+  world += vec2(uTime * 0.025 + pShift.x, -uTime * 0.018 + uScroll * 0.55);
+
+  float elev = alpineRidge(world * 1.28);
+
+  // Pointer ridge lift in projected space
+  vec2 pointerScreen = vec2((uPointer.x - 0.5) * aspect, 1.0 - uPointer.y);
+  vec2 curScreen = vec2((uv.x - 0.5) * aspect, uv.y);
+  float pointerDist = length(curScreen - pointerScreen);
+  float ridgeBoost = exp(-pointerDist * pointerDist * 5.0) * 0.22 * uPointerEnergy;
+  elev += ridgeBoost;
 
   // Screen-space derivative anti-aliased Swisstopo isolines
-  float bands = elev * 14.0;
-  float minorDist = abs(fract(bands - 0.5) - 0.5) / max(fwidth(bands), 0.0001);
+  float minorBands = elev * 15.0;
+  float minorDist = abs(fract(minorBands - 0.5) - 0.5) / max(fwidth(minorBands), 0.0001);
   float minorLine = 1.0 - smoothstep(0.0, 1.35, minorDist);
 
-  float majorBands = elev * 2.8;
+  float majorBands = elev * 3.0;
   float majorDist = abs(fract(majorBands - 0.5) - 0.5) / max(fwidth(majorBands), 0.0001);
   float majorLine = 1.0 - smoothstep(0.0, 1.65, majorDist);
 
-  // Subtle vermilion accent on index contours near pointer ridge
-  float accentMask = exp(-dist * dist * 3.8) * uPointerEnergy;
+  // Subtle Swisstopo survey gridlines receding with perspective
+  vec2 grid = abs(fract(world * 0.85 - 0.5) - 0.5) / max(fwidth(world * 0.85), vec2(0.0001));
+  float gridLine = 1.0 - smoothstep(0.0, 1.2, min(grid.x, grid.y));
 
-  // Light (Daylight Paper) vs Dark (Obsidian Studio) line inks
-  vec3 lightMinor = vec3(0.68, 0.65, 0.61);
-  vec3 lightMajor = vec3(0.50, 0.47, 0.43);
-  vec3 darkMinor  = vec3(0.32, 0.30, 0.28);
-  vec3 darkMajor  = vec3(0.46, 0.43, 0.39);
-  vec3 vermilion  = vec3(0.77, 0.24, 0.14);
+  // Serene elevation scanner pulse sweeping across contour bands
+  float scannerBand = sin(elev * 8.0 - uTime * 0.75) * 0.5 + 0.5;
+  float scanner = pow(scannerBand, 8.0) * 0.45;
+  float accentMask = clamp(exp(-pointerDist * pointerDist * 3.4) * uPointerEnergy + scanner, 0.0, 1.0);
+
+  // Dual-theme palette: uTheme = 1.0 (Obsidian Monolith) vs 0.0 (Daylight Alabaster)
+  vec3 lightMinor = vec3(0.62, 0.59, 0.55);
+  vec3 lightMajor = vec3(0.42, 0.39, 0.36);
+  vec3 darkMinor  = vec3(0.36, 0.34, 0.31);
+  vec3 darkMajor  = vec3(0.54, 0.50, 0.46);
+  vec3 vermilion  = vec3(0.84, 0.27, 0.15);
 
   vec3 minorCol = mix(lightMinor, darkMinor, uTheme);
   vec3 majorCol = mix(lightMajor, darkMajor, uTheme);
-  majorCol = mix(majorCol, vermilion, accentMask * 0.72);
+  majorCol = mix(majorCol, vermilion, accentMask * 0.75);
 
-  float alpha = minorLine * mix(0.24, 0.28, uTheme) + majorLine * mix(0.36, 0.42, uTheme);
-  vec3 col = mix(minorCol, majorCol, clamp(majorLine * 1.4, 0.0, 1.0));
+  float lineStrength = minorLine * mix(0.20, 0.28, uTheme)
+                     + majorLine * mix(0.34, 0.48, uTheme)
+                     + gridLine * mix(0.06, 0.09, uTheme);
 
-  // Fade softly toward the left edge so editorial headline contrast stays pristine
-  float leftFade = smoothstep(0.02, 0.48, uv.x);
-  alpha *= leftFade;
+  vec3 col = mix(minorCol, majorCol, clamp(majorLine * 1.35 + accentMask * 0.35, 0.0, 1.0));
 
+  // Distance fog + left-side editorial readability clearing
+  float horizonFade = smoothstep(0.98, 0.42, uv.y) * smoothstep(0.0, 0.18, uv.y);
+  float editorialClear = mix(0.38, 1.0, smoothstep(0.08, 0.68, uv.x));
+  float alpha = clamp(lineStrength * horizonFade * editorialClear, 0.0, 0.75);
+
+  // Strictly premultiplied alpha output for zero washout in Obsidian or Daylight
   fragColor = vec4(col * alpha, alpha);
 }
 `;
@@ -171,13 +194,13 @@ export function initTopoCanvas(canvas: HTMLCanvasElement | null, host: HTMLEleme
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let pointerX = 0.72;
-  let pointerY = 0.42;
+  let pointerY = 0.38;
   let targetX = 0.72;
-  let targetY = 0.42;
-  let pointerEnergy = 0.15;
-  let targetEnergy = 0.15;
+  let targetY = 0.38;
+  let pointerEnergy = 0.25;
+  let targetEnergy = 0.25;
 
-  let currentTheme = document.documentElement.dataset.theme === 'dark' ? 1.0 : 0.0;
+  let currentTheme = document.documentElement.dataset.theme === 'light' ? 0.0 : 1.0;
   let targetTheme = currentTheme;
 
   let isVisible = true;
@@ -198,9 +221,9 @@ export function initTopoCanvas(canvas: HTMLCanvasElement | null, host: HTMLEleme
 
   const renderFrame = (now: number) => {
     const elapsed = (now - startTime) * 0.001;
-    pointerX += (targetX - pointerX) * 0.08;
-    pointerY += (targetY - pointerY) * 0.08;
-    pointerEnergy += (targetEnergy - pointerEnergy) * 0.06;
+    pointerX += (targetX - pointerX) * 0.07;
+    pointerY += (targetY - pointerY) * 0.07;
+    pointerEnergy += (targetEnergy - pointerEnergy) * 0.05;
     currentTheme += (targetTheme - currentTheme) * 0.12;
 
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
@@ -248,9 +271,9 @@ export function initTopoCanvas(canvas: HTMLCanvasElement | null, host: HTMLEleme
   });
   resizeObserver.observe(host);
 
-  const masthead = host.closest('.profile-masthead') as HTMLElement | null;
-  if (masthead) {
-    masthead.addEventListener('pointermove', (event: PointerEvent) => {
+  const stage = host.closest('.hero-stage') as HTMLElement | null;
+  if (stage) {
+    stage.addEventListener('pointermove', (event: PointerEvent) => {
       const rect = host.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
       targetX = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
@@ -258,14 +281,14 @@ export function initTopoCanvas(canvas: HTMLCanvasElement | null, host: HTMLEleme
       targetEnergy = 1.0;
     }, { passive: true });
 
-    masthead.addEventListener('pointerleave', () => {
-      targetEnergy = 0.2;
+    stage.addEventListener('pointerleave', () => {
+      targetEnergy = 0.25;
     }, { passive: true });
   }
 
   window.addEventListener('cv-theme-change', (event: Event) => {
     const custom = event as CustomEvent<{ theme?: string }>;
-    targetTheme = custom.detail?.theme === 'dark' ? 1.0 : 0.0;
+    targetTheme = custom.detail?.theme === 'light' ? 0.0 : 1.0;
     if (reducedMotion) {
       currentTheme = targetTheme;
       renderFrame(performance.now());

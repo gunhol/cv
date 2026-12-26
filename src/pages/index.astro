@@ -1,10 +1,12 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
-import Profile from '../components/Profile.astro';
+import HeroStage from '../components/HeroStage.astro';
+import Manifesto from '../components/Manifesto.astro';
 import Experience from '../components/Experience.astro';
 import Technologies from '../components/Technologies.astro';
 import Education from '../components/Education.astro';
+import ClosingBand from '../components/ClosingBand.astro';
 import CommandPalette from '../components/CommandPalette.astro';
 import { cvData, buildCareerTimeline } from '../data/cv';
 
@@ -34,9 +36,9 @@ const tenures = buildCareerTimeline(cvData.experience);
           <Icon name="command" />
           <kbd>⌘K</kbd>
         </button>
-        <button class="button button-quiet button-icon" type="button" data-theme-toggle aria-label="Switch color theme" aria-pressed="false">
-          <span class="theme-icon-moon"><Icon name="moon" /></span>
-          <span class="theme-icon-sun" hidden><Icon name="sun" /></span>
+        <button class="button button-quiet button-icon" type="button" data-theme-toggle aria-label="Switch color theme" aria-pressed="true">
+          <span class="theme-icon-moon" hidden><Icon name="moon" /></span>
+          <span class="theme-icon-sun"><Icon name="sun" /></span>
         </button>
         <button class="button button-quiet" type="button" data-print aria-label="Print CV">
           <Icon name="print" />
@@ -52,10 +54,12 @@ const tenures = buildCareerTimeline(cvData.experience);
   </header>
 
   <main id="main-content" class="page-shell">
-    <Profile personal={personal} tenures={tenures} />
-    <Experience experiences={cvData.experience} />
+    <HeroStage personal={personal} tenures={tenures} />
+    <Manifesto manifesto={personal.manifesto} capabilities={cvData.capabilities} />
+    <Experience experiences={cvData.experience} tenures={tenures} />
     <Technologies skills={cvData.skills} />
-    <Education education={cvData.education} />
+    <Education education={cvData.education} personal={personal} />
+    <ClosingBand personal={personal} />
   </main>
 
   <footer class="site-footer">

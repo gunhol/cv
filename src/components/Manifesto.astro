@@ -1,0 +1,23 @@
+---
+import type { Capability } from '../data/cv';
+
+interface Props {
+  manifesto: string;
+  capabilities: Capability[];
+}
+
+const { manifesto, capabilities } = Astro.props;
+---
+<section class="manifesto-section" aria-labelledby="manifesto-heading">
+  <div class="manifesto-grid">
+    <h2 id="manifesto-heading" class="manifesto-quote">{manifesto}</h2>
+    <div class="capability-list">
+      {capabilities.map((item) => (
+        <article class="capability-item">
+          <h3>{item.title}</h3>
+          <p>{item.summary}</p>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

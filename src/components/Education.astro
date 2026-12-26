@@ -3,24 +3,44 @@ import type { Education } from '../data/cv';
 
 interface Props {
   education: Education[];
+  personal: {
+    location: string;
+    languages: string[];
+  };
 }
 
-const { education } = Astro.props;
+const { education, personal } = Astro.props;
 ---
 <section id="education" class="content-section" aria-labelledby="education-heading">
   <div class="section-heading">
-    <h2 id="education-heading">Education</h2>
+    <h2 id="education-heading">Education & Languages</h2>
     <p>Technical and vocational foundations in Zürich.</p>
   </div>
-  <div class="education-list">
-    {education.map((entry) => (
-      <article class="education-entry">
-        <div>
-          <h3>{entry.school}</h3>
-          <p>{entry.degree}</p>
-        </div>
-        <p class="education-date">{entry.startDate} → {entry.endDate}</p>
-      </article>
-    ))}
+
+  <div class="education-split">
+    <div class="education-list">
+      {education.map((entry) => (
+        <article class="education-entry">
+          <div>
+            <h3>{entry.school}</h3>
+            <p>{entry.degree}</p>
+          </div>
+          <p class="education-date">{entry.startDate} → {entry.endDate}</p>
+        </article>
+      ))}
+    </div>
+
+    <aside class="languages-ledger" aria-label="Languages and location">
+      <div class="ledger-block">
+        <h3>Languages</h3>
+        <ul class="ledger-list">
+          {personal.languages.map((lang) => <li>{lang}</li>)}
+        </ul>
+      </div>
+      <div class="ledger-block">
+        <h3>Base</h3>
+        <p>{personal.location}</p>
+      </div>
+    </aside>
   </div>
 </section>

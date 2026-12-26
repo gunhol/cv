@@ -6,14 +6,29 @@ interface Props {
 }
 
 const { skills } = Astro.props;
+const aiCategory = skills.find((cat) => cat.name.startsWith('AI'));
+const coreCategories = skills.filter((cat) => !cat.name.startsWith('AI'));
 ---
 <section id="technologies" class="content-section" aria-labelledby="technologies-heading">
   <div class="section-heading">
     <h2 id="technologies-heading">Technologies</h2>
-    <p>The languages, systems, and tools behind the work.</p>
+    <p>Languages, distributed architectures, infrastructure, and AI-native engineering tools.</p>
   </div>
-  <div class="skills-grid">
-    {skills.map((category) => (
+
+  {aiCategory && (
+    <article class="arsenal-spotlight">
+      <div class="skill-group-header">
+        <h3>{aiCategory.name}</h3>
+        <span class="skill-count">{aiCategory.skills.length}</span>
+      </div>
+      <ul class="skill-tokens" aria-label={aiCategory.name}>
+        {aiCategory.skills.map((skill) => <li>{skill}</li>)}
+      </ul>
+    </article>
+  )}
+
+  <div class="arsenal-grid">
+    {coreCategories.map((category) => (
       <article class="skill-group">
         <div class="skill-group-header">
           <h3>{category.name}</h3>

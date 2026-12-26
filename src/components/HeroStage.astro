@@ -1,0 +1,75 @@
+---
+import Icon from './Icon.astro';
+import CareerTimeline from './CareerTimeline.astro';
+import type { CareerTenure } from '../data/cv';
+
+interface Props {
+  personal: {
+    name: string;
+    role: string;
+    roleStartDate: string;
+    tagline: string;
+    email: string;
+    location: string;
+    languages: string[];
+  };
+  tenures: CareerTenure[];
+}
+
+const { personal, tenures } = Astro.props;
+---
+<section class="hero-stage" aria-labelledby="profile-heading">
+  <div class="topo-backdrop" aria-hidden="true" data-topo-host>
+    <canvas class="topo-canvas" data-topo-canvas></canvas>
+  </div>
+
+  <div class="hero-inner">
+    <div class="hero-editorial">
+      <h1 id="profile-heading" class="hero-name">{personal.name}</h1>
+      <p class="hero-role">
+        <strong>{personal.role}</strong>
+        <span class="role-slash" aria-hidden="true">/</span>
+        <span>Sanitas Krankenversicherung · Since {personal.roleStartDate}</span>
+      </p>
+      <p class="hero-tagline">{personal.tagline}</p>
+    </div>
+
+    <div class="hero-sheet">
+      <dl class="hero-telemetry">
+        <div class="telemetry-cell">
+          <dt>Current</dt>
+          <dd>
+            <span class="telemetry-status">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span>Sanitas · Zürich</span>
+            </span>
+          </dd>
+        </div>
+        <div class="telemetry-cell">
+          <dt>Zürich · 47.38° N 8.54° E</dt>
+          <dd>
+            <span class="zurich-clock" data-zurich-time aria-label="Local time in Zürich">CET</span>
+          </dd>
+        </div>
+        <div class="telemetry-cell">
+          <dt>Languages</dt>
+          <dd class="telemetry-langs">{personal.languages.join(' · ')}</dd>
+        </div>
+        <div class="telemetry-cell telemetry-direct">
+          <dt>Direct</dt>
+          <dd class="telemetry-contact-row">
+            <a class="telemetry-email" href={`mailto:${personal.email}`}>{personal.email}</a>
+            <button class="button button-quiet button-compact" type="button" data-copy-email={personal.email} aria-label={`Copy ${personal.email}`}>
+              <span class="copy-icon-default"><Icon name="copy" /></span>
+              <span class="copy-icon-done" hidden><Icon name="check" /></span>
+              <span data-copy-label>Copy</span>
+            </button>
+            <span class="sr-only" aria-live="polite" data-copy-status></span>
+          </dd>
+        </div>
+      </dl>
+
+      <CareerTimeline tenures={tenures} />
+    </div>
+  </div>
+</section>

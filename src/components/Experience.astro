@@ -1,74 +1,115 @@
 ---
-import type { Experience } from '../data/cv';
+import type { CareerTenure, Experience } from '../data/cv';
 import { formatDuration, slugifyRole } from '../data/cv';
 import Icon from './Icon.astro';
 
 interface Props {
   experiences: Experience[];
+  tenures: CareerTenure[];
 }
 
-const { experiences } = Astro.props;
+const { experiences, tenures } = Astro.props;
+const altimeterTenures = [...tenures].reverse();
 ---
-<section id="experience" class="content-section" aria-labelledby="experience-heading">
-  <div class="section-heading section-heading-row">
-    <div>
-      <h2 id="experience-heading">Experience</h2>
-      <p>{experiences.length} roles across engineering, product, and technical leadership.</p>
-    </div>
-    <button type="button" class="button button-quiet" data-toggle-all aria-expanded="false">
-      <Icon name="expand" />
-      <span data-toggle-all-label>Expand all</span>
-    </button>
+<section id="experience" class="content-section experience-stage" aria-labelledby="experience-heading">
+  <div class="mobile-era-bar" aria-hidden="true">
+    <span class="era-year" data-mobile-era-year>2026</span>
+    <span class="era-company" data-mobile-era-company>Sanitas Krankenversicherung</span>
   </div>
 
-  <div class="job-list">
-    {experiences.map((experience, index) => {
-      const isCurrent = experience.endDate === 'Present';
-      const isContinued = index > 0 && experiences[index - 1].company === experience.company;
-      const duration = formatDuration(experience.startDate, experience.endDate);
-      const roleId = slugifyRole(index, experience.company);
+  <div class="experience-split">
+    <aside class="experience-rail">
+      <div class="section-heading">
+        <h2 id="experience-heading">Experience</h2>
+        <p>{experiences.length} chapters from Swiss banking to national healthcare and applied AI.</p>
+      </div>
 
-      return (
-        <article
-          class="job-record"
-          id={roleId}
-          data-company={experience.company}
-          data-dates={`${experience.startDate} → ${experience.endDate}`}
-          data-continued={isContinued ? 'true' : undefined}
-        >
-          <div class="job-date-col">
-            <div class="job-date">
-              <span>{experience.startDate}</span>
-              <span aria-hidden="true">→</span>
-              <span>{experience.endDate}</span>
+      <div class="year-odometer" aria-hidden="true">
+        <span class="odometer-year" data-odometer-year>2026</span>
+        <span class="odometer-company" data-odometer-company>Sanitas Krankenversicherung</span>
+      </div>
+
+      <nav class="altimeter-nav" aria-label="Jump to employer">
+        {altimeterTenures.map((tenure, index) => (
+          <a
+            href={`#${tenure.firstRoleId}`}
+            class="altimeter-link"
+            data-altimeter-target={tenure.firstRoleId}
+            data-active={index === 0 ? 'true' : 'false'}
+          >
+            <span>{tenure.shortLabel}</span>
+            <span class="altimeter-years">{tenure.startDate.split(' ')[1]}</span>
+          </a>
+        ))}
+      </nav>
+
+      <div class="rail-controls">
+        <button type="button" class="button button-quiet" data-toggle-all aria-expanded="false">
+          <Icon name="expand" />
+          <span data-toggle-all-label>Expand all</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="job-list">
+      {experiences.map((experience, index) => {
+        const isCurrent = experience.endDate === 'Present';
+        const isContinued = index > 0 && experiences[index - 1].company === experience.company;
+        const duration = formatDuration(experience.startDate, experience.endDate);
+        const roleId = slugifyRole(index, experience.company);
+        const endYear = isCurrent ? '2026' : (experience.endDate.split(' ')[1] ?? '2026');
+
+        return (
+          <article
+            class="job-record"
+            id={roleId}
+            data-company={experience.company}
+            data-dates={`${experience.startDate} → ${experience.endDate}`}
+            data-year={endYear}
+            data-continued={isContinued ? 'true' : undefined}
+          >
+            <div class="job-date-col">
+              <div class="job-date">
+                <span>{experience.startDate}</span>
+                <span aria-hidden="true">→</span>
+                <span>{experience.endDate}</span>
+              </div>
+              {duration && <span class="job-duration">{duration}</span>}
+              {isCurrent && <span class="job-status-mobile">Current</span>}
             </div>
-            {duration && <span class="job-duration">{duration}</span>}
-            {isCurrent && <span class="job-status-mobile">Current</span>}
-          </div>
-          <div class="job-main">
-            <div class="job-title-row">
-              <h3>{experience.role}</h3>
-              {isCurrent && <p class="job-status">Current</p>}
+            <div class="job-main">
+              <div class="job-title-row">
+                <h3>{experience.role}</h3>
+                {isCurrent && <p class="job-status">Current</p>}
+              </div>
+              <p class="job-company">{experience.company}</p>
+              <p class="job-meta-line">
+                <span>{experience.location}</span>
+                {experience.domain && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{experience.domain}</span>
+                  </>
+                )}
+              </p>
+              {experience.description && experience.description.length > 0 && (
+                <details class="responsibilities" data-responsibilities>
+                  <summary>
+                    <span class="when-closed">Show details</span>
+                    <span class="when-open">Hide details</span>
+                    <Icon name="chevron" />
+                  </summary>
+                  <div class="responsibilities-body">
+                    <ul>
+                      {experience.description.map((item) => <li>{item}</li>)}
+                    </ul>
+                  </div>
+                </details>
+              )}
             </div>
-            <p class="job-company">{experience.company}</p>
-            <p class="job-location">{experience.location}</p>
-            {experience.description && experience.description.length > 0 && (
-              <details class="responsibilities" data-responsibilities>
-                <summary>
-                  <span class="when-closed">Show details</span>
-                  <span class="when-open">Hide details</span>
-                  <Icon name="chevron" />
-                </summary>
-                <div class="responsibilities-body">
-                  <ul>
-                    {experience.description.map((item) => <li>{item}</li>)}
-                  </ul>
-                </div>
-              </details>
-            )}
-          </div>
-        </article>
-      );
-    })}
+          </article>
+        );
+      })}
+    </div>
   </div>
 </section>

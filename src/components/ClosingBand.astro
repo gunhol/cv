@@ -1,0 +1,38 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  personal: {
+    name: string;
+    email: string;
+    location: string;
+  };
+}
+
+const { personal } = Astro.props;
+---
+<section class="closing-band" aria-labelledby="closing-heading">
+  <div class="closing-inner">
+    <h2 id="closing-heading" class="closing-headline">
+      Ready to ship <span class="closing-italic">what matters.</span>
+    </h2>
+    <p class="closing-sub">
+      Available for engineering leadership, applied product delivery, and technical conversations in Zürich or remotely.
+    </p>
+    <div class="closing-actions">
+      <a class="closing-email" href={`mailto:${personal.email}`}>
+        {personal.email}
+      </a>
+      <div class="closing-buttons">
+        <button class="button button-quiet" type="button" data-copy-email={personal.email} aria-label={`Copy ${personal.email}`}>
+          <Icon name="copy" />
+          <span>Copy email</span>
+        </button>
+        <button class="button button-quiet" type="button" data-print aria-label="Print A4 CV">
+          <Icon name="print" />
+          <span>Print A4 CV</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>

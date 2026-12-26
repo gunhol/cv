@@ -119,8 +119,8 @@ async function contrastChecks(page) {
     const style = (selector) => getComputedStyle(document.querySelector(selector));
     return {
       body: ratio(style('body').color, style('body').backgroundColor),
-      mutedOnSurface: ratio(style('.profile-summary').color, style('.profile-masthead').backgroundColor),
-      dossierMuted: ratio(style('.dossier-item dt').color, style('.profile-dossier').backgroundColor),
+      mutedOnGround: ratio(style('.hero-tagline').color, style('body').backgroundColor),
+      telemetryMuted: ratio(style('.telemetry-cell dt').color, style('.hero-sheet').backgroundColor),
       primaryButton: ratio(style('.button-primary').color, style('.button-primary').backgroundColor),
       quietButton: ratio(style('.button-quiet').color, style('.button-quiet').backgroundColor),
       disclosure: ratio(style('.responsibilities summary').color, style('body').backgroundColor),
@@ -159,7 +159,7 @@ try {
   assert.equal(await page.locator('#command-palette').evaluate((el) => el.open), false);
 
   // Copy email check
-  await page.locator('[data-copy-email]').click();
+  await page.locator('[data-copy-email]').first().click();
   await page.waitForFunction(() => {
     const el = document.querySelector('[data-copy-label]');
     return el && (el.textContent === 'Copied' || el.textContent === 'contact@hollander.one');
@@ -225,28 +225,28 @@ try {
     assert(value >= 4.5, `${name} contrast ${value}:1 is below 4.5:1`);
   }
 
-  // Switch to Obsidian Dark Theme and verify contrast + screenshots
+  // Switch to Daylight Alabaster Theme and verify contrast + screenshots
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.locator('[data-theme-toggle]').click();
-  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
   await page.waitForTimeout(550);
-  results.contrastDark = await contrastChecks(page);
-  for (const [name, value] of Object.entries(results.contrastDark)) {
-    assert(value >= 4.5, `dark ${name} contrast ${value}:1 is below 4.5:1`);
+  results.contrastLight = await contrastChecks(page);
+  for (const [name, value] of Object.entries(results.contrastLight)) {
+    assert(value >= 4.5, `light ${name} contrast ${value}:1 is below 4.5:1`);
   }
-  await page.screenshot({ path: resolve(reviewDir, 'desktop-dark.png'), fullPage: true, animations: 'disabled' });
+  await page.screenshot({ path: resolve(reviewDir, 'desktop-light.png'), fullPage: true, animations: 'disabled' });
   await context.close();
 
-  // Mobile Obsidian Dark Theme screenshot
-  const mobileDark = await openPage(375);
-  await mobileDark.page.locator('[data-theme-toggle]').click();
-  await mobileDark.page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
-  await mobileDark.page.waitForTimeout(550);
-  const mobileDarkMetrics = await layoutMetrics(mobileDark.page);
-  assert(mobileDarkMetrics.documentWidth <= 376, `Dark mobile overflow: ${mobileDarkMetrics.documentWidth}px`);
-  assert.equal(mobileDarkMetrics.smallTargets.length, 0, `Dark mobile undersized targets: ${JSON.stringify(mobileDarkMetrics.smallTargets)}`);
-  await mobileDark.page.screenshot({ path: resolve(reviewDir, 'mobile-dark.png'), fullPage: true, animations: 'disabled' });
-  await mobileDark.context.close();
+  // Mobile Daylight Alabaster Theme screenshot
+  const mobileLight = await openPage(375);
+  await mobileLight.page.locator('[data-theme-toggle]').click();
+  await mobileLight.page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+  await mobileLight.page.waitForTimeout(550);
+  const mobileLightMetrics = await layoutMetrics(mobileLight.page);
+  assert(mobileLightMetrics.documentWidth <= 376, `Light mobile overflow: ${mobileLightMetrics.documentWidth}px`);
+  assert.equal(mobileLightMetrics.smallTargets.length, 0, `Light mobile undersized targets: ${JSON.stringify(mobileLightMetrics.smallTargets)}`);
+  await mobileLight.page.screenshot({ path: resolve(reviewDir, 'mobile-light.png'), fullPage: true, animations: 'disabled' });
+  await mobileLight.context.close();
 
   // Re-open 1440 for performance metrics
   const perfSession = await openPage(1440);
