@@ -1466,11 +1466,6 @@ p {
     padding: 24px 8px;
   }
 
-  .job-record[data-continued="true"] {
-    padding-left: 7px;
-    border-left: 1px solid var(--color-rule-strong);
-  }
-
   .job-date-col {
     display: block;
     padding-top: 2px;
@@ -1790,11 +1785,6 @@ p {
     gap: 12pt;
     padding: 9pt 0;
     break-inside: avoid;
-  }
-
-  .job-record[data-continued="true"] {
-    padding-left: 0;
-    border-left: 0;
   }
 
   .job-date,

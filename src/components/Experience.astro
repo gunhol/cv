@@ -54,7 +54,6 @@ const altimeterTenures = [...tenures].reverse();
     <div class="job-list">
       {experiences.map((experience, index) => {
         const isCurrent = experience.endDate === 'Present';
-        const isContinued = index > 0 && experiences[index - 1].company === experience.company;
         const duration = formatDuration(experience.startDate, experience.endDate);
         const roleId = slugifyRole(index, experience.company);
         const endYear = isCurrent ? '2026' : (experience.endDate.split(' ')[1] ?? '2026');
@@ -66,7 +65,6 @@ const altimeterTenures = [...tenures].reverse();
             data-company={experience.company}
             data-dates={`${experience.startDate} → ${experience.endDate}`}
             data-year={endYear}
-            data-continued={isContinued ? 'true' : undefined}
           >
             <div class="job-date-col">
               <div class="job-date">
