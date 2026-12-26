@@ -20,6 +20,9 @@ const { personal, tenures } = Astro.props;
 ---
 <section class="profile-masthead" aria-labelledby="profile-heading">
   <div class="profile-lead">
+    <div class="topo-backdrop" aria-hidden="true" data-topo-host>
+      <canvas class="topo-canvas" data-topo-canvas></canvas>
+    </div>
     <h1 id="profile-heading">{personal.name}</h1>
     <p class="profile-role">
       <strong>{personal.role}</strong>

@@ -1,0 +1,125 @@
+---
+import type { Experience } from '../data/cv';
+import { slugifyRole } from '../data/cv';
+import Icon from './Icon.astro';
+
+interface Props {
+  experiences: Experience[];
+  personal: {
+    email: string;
+  };
+}
+
+const { experiences, personal } = Astro.props;
+---
+<dialog class="command-palette" id="command-palette" aria-label="Quick navigation and actions">
+  <div class="palette-shell">
+    <div class="palette-search-row">
+      <Icon name="search" />
+      <input
+        type="search"
+        class="palette-input"
+        placeholder="Jump to a role, section, or action..."
+        aria-label="Filter commands"
+        autocomplete="off"
+        data-palette-input
+      />
+      <button type="button" class="palette-close" data-palette-close aria-label="Close quick navigation">
+        <Icon name="close" />
+      </button>
+    </div>
+
+    <div class="palette-results" data-palette-results>
+      <p class="palette-group-label" data-palette-group="actions">Actions</p>
+      <ul class="command-list" role="listbox" aria-label="Actions">
+        <li>
+          <button type="button" class="command-item" data-cmd="email" data-keywords="email contact mail gunnar">
+            <span class="command-title">Email Gunnar</span>
+            <span class="command-meta">{personal.email}</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="command-item" data-cmd="copy" data-keywords="copy email address clipboard">
+            <span class="command-title">Copy email address</span>
+            <span class="command-meta">{personal.email}</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="command-item" data-cmd="theme" data-keywords="theme dark light daylight obsidian mode">
+            <span class="command-title">Switch color theme</span>
+            <span class="command-meta">Daylight / Obsidian</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="command-item" data-cmd="print" data-keywords="print pdf save document">
+            <span class="command-title">Print or save CV as PDF</span>
+            <span class="command-meta">A4 layout</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="command-item" data-cmd="toggle-all" data-keywords="expand collapse all responsibilities details">
+            <span class="command-title">Expand or collapse all responsibilities</span>
+            <span class="command-meta">4 detailed roles</span>
+          </button>
+        </li>
+      </ul>
+
+      <p class="palette-group-label" data-palette-group="experience">Experience</p>
+      <ul class="command-list" role="listbox" aria-label="Experience">
+        {experiences.map((exp, index) => {
+          const targetId = slugifyRole(index, exp.company);
+          return (
+            <li>
+              <button
+                type="button"
+                class="command-item"
+                data-cmd="jump"
+                data-target={targetId}
+                data-keywords={`${exp.role} ${exp.company} ${exp.location} ${exp.startDate} ${exp.endDate}`}
+              >
+                <span class="command-title">{exp.role} · {exp.company}</span>
+                <span class="command-meta">{exp.startDate} → {exp.endDate}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <p class="palette-group-label" data-palette-group="sections">Sections</p>
+      <ul class="command-list" role="listbox" aria-label="Sections">
+        <li>
+          <button type="button" class="command-item" data-cmd="jump" data-target="career-span-heading" data-keywords="career span timeline overview">
+            <span class="command-title">Career span</span>
+            <span class="command-meta">2012 → Present</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="command-item" data-cmd="jump" data-target="experience" data-keywords="experience roles history">
+            <span class="command-title">Experience</span>
+            <span class="command-meta">{experiences.length} roles</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="command-item" data-cmd="jump" data-target="technologies" data-keywords="technologies skills stack languages ai">
+            <span class="command-title">Technologies</span>
+            <span class="command-meta">4 categories</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="command-item" data-cmd="jump" data-target="education" data-keywords="education school kantonsschule enge">
+            <span class="command-title">Education</span>
+            <span class="command-meta">Zürich</span>
+          </button>
+        </li>
+      </ul>
+
+      <p class="palette-empty" hidden data-palette-empty>No matching roles or actions.</p>
+    </div>
+
+    <div class="palette-footer" aria-hidden="true">
+      <span>↑↓ Navigate</span>
+      <span>Enter Select</span>
+      <span>Esc Close</span>
+    </div>
+  </div>
+</dialog>

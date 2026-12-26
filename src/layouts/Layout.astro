@@ -37,7 +37,7 @@ const personSchema = {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#f7f4ef" />
+    <meta name="theme-color" content="#f7f4ef" data-theme-color />
     <meta property="og:type" content="profile" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -48,11 +48,29 @@ const personSchema = {
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={canonical} />
     <title>{title}</title>
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem('cv-theme');
+          if (saved === 'dark') {
+            document.documentElement.dataset.theme = 'dark';
+            const meta = document.querySelector('[data-theme-color]');
+            if (meta) meta.setAttribute('content', '#171513');
+          }
+        } catch {}
+      })();
+    </script>
     <script type="application/ld+json" set:html={JSON.stringify(personSchema)} />
   </head>
   <body id="top">
     <a class="skip-link" href="#main-content">Skip to content</a>
     <slot />
+    <script>
+      import { initTopoCanvas } from '../scripts/topo-shader';
+      const canvas = document.querySelector('[data-topo-canvas]') as HTMLCanvasElement | null;
+      const host = document.querySelector('[data-topo-host]') as HTMLElement | null;
+      initTopoCanvas(canvas, host);
+    </script>
     <script is:inline>
       (() => {
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -62,7 +80,81 @@ const personSchema = {
         let printing = false;
         let bulkUpdating = false;
 
-        // 1. Print handling
+        // 1. Theme toggle with circular View Transition morph
+        const themeBtn = document.querySelector('[data-theme-toggle]');
+        const moonIcon = themeBtn?.querySelector('.theme-icon-moon');
+        const sunIcon = themeBtn?.querySelector('.theme-icon-sun');
+        const themeColorMeta = document.querySelector('[data-theme-color]');
+
+        function syncThemeUI() {
+          const isDark = document.documentElement.dataset.theme === 'dark';
+          if (themeBtn) themeBtn.setAttribute('aria-pressed', String(isDark));
+          if (moonIcon && sunIcon) {
+            moonIcon.hidden = isDark;
+            sunIcon.hidden = !isDark;
+          }
+          if (themeColorMeta) {
+            themeColorMeta.setAttribute('content', isDark ? '#171513' : '#f7f4ef');
+          }
+        }
+
+        function applyThemeToggle(originEvent) {
+          const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+          const commit = () => {
+            if (nextTheme === 'dark') {
+              document.documentElement.dataset.theme = 'dark';
+            } else {
+              delete document.documentElement.dataset.theme;
+            }
+            try { localStorage.setItem('cv-theme', nextTheme); } catch {}
+            syncThemeUI();
+            window.dispatchEvent(new CustomEvent('cv-theme-change', { detail: { theme: nextTheme } }));
+          };
+
+          if (!document.startViewTransition || reducedMotion) {
+            commit();
+            return;
+          }
+
+          let x = window.innerWidth - 48;
+          let y = 32;
+          if (originEvent && typeof originEvent.clientX === 'number' && originEvent.clientX > 0) {
+            x = originEvent.clientX;
+            y = originEvent.clientY;
+          } else if (themeBtn) {
+            const rect = themeBtn.getBoundingClientRect();
+            x = rect.left + rect.width / 2;
+            y = rect.top + rect.height / 2;
+          }
+          const maxR = Math.hypot(
+            Math.max(x, window.innerWidth - x),
+            Math.max(y, window.innerHeight - y)
+          );
+
+          const transition = document.startViewTransition(commit);
+          transition.ready.then(() => {
+            document.documentElement.animate(
+              {
+                clipPath: [
+                  `circle(0px at ${x}px ${y}px)`,
+                  `circle(${maxR}px at ${x}px ${y}px)`
+                ]
+              },
+              {
+                duration: 460,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                pseudoElement: '::view-transition-new(root)'
+              }
+            );
+          }).catch(() => {});
+        }
+
+        syncThemeUI();
+        if (themeBtn) {
+          themeBtn.addEventListener('click', (event) => applyThemeToggle(event));
+        }
+
+        // 2. Print handling
         document.querySelectorAll('[data-print]').forEach((button) => {
           button.addEventListener('click', () => window.print());
         });
@@ -79,7 +171,7 @@ const personSchema = {
           printing = false;
         });
 
-        // 2. Smooth disclosure open animation & Expand-All sync
+        // 3. Smooth disclosure open animation & Expand-All sync
         const toggleAllBtn = document.querySelector('[data-toggle-all]');
         const toggleAllLabel = document.querySelector('[data-toggle-all-label]');
 
@@ -107,66 +199,70 @@ const personSchema = {
           });
         });
 
+        function toggleAllDisclosures() {
+          const shouldOpen = !disclosures.every((detail) => detail.open);
+          bulkUpdating = true;
+          disclosures.forEach((detail) => { detail.open = shouldOpen; });
+          bulkUpdating = false;
+          syncToggleAll();
+        }
+
         if (toggleAllBtn) {
-          toggleAllBtn.addEventListener('click', () => {
-            const shouldOpen = !disclosures.every((detail) => detail.open);
-            bulkUpdating = true;
-            disclosures.forEach((detail) => { detail.open = shouldOpen; });
-            bulkUpdating = false;
-            syncToggleAll();
-          });
+          toggleAllBtn.addEventListener('click', toggleAllDisclosures);
         }
 
-        // 3. Copy email with fallback
+        // 4. Copy email with fallback
         const copyBtn = document.querySelector('[data-copy-email]');
-        if (copyBtn) {
-          const copyLabel = copyBtn.querySelector('[data-copy-label]');
-          const defaultIcon = copyBtn.querySelector('.copy-icon-default');
-          const doneIcon = copyBtn.querySelector('.copy-icon-done');
-          const liveStatus = document.querySelector('[data-copy-status]');
-          let copyTimer;
+        const copyLabel = copyBtn?.querySelector('[data-copy-label]');
+        const defaultIcon = copyBtn?.querySelector('.copy-icon-default');
+        const doneIcon = copyBtn?.querySelector('.copy-icon-done');
+        const liveStatus = document.querySelector('[data-copy-status]');
+        let copyTimer;
 
-          copyBtn.addEventListener('click', async () => {
-            const email = copyBtn.getAttribute('data-copy-email') || '';
-            let copied = false;
-            try {
-              if (navigator.clipboard && navigator.clipboard.writeText) {
-                await navigator.clipboard.writeText(email);
-                copied = true;
-              }
-            } catch {
-              copied = false;
+        async function copyEmailAddress() {
+          const email = copyBtn?.getAttribute('data-copy-email') || 'contact@hollander.one';
+          let copied = false;
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(email);
+              copied = true;
             }
-            if (!copied) {
-              const area = document.createElement('textarea');
-              area.value = email;
-              area.setAttribute('readonly', '');
-              area.style.position = 'fixed';
-              area.style.opacity = '0';
-              document.body.appendChild(area);
-              area.select();
-              try { copied = document.execCommand('copy'); } catch { copied = false; }
-              document.body.removeChild(area);
+          } catch {
+            copied = false;
+          }
+          if (!copied) {
+            const area = document.createElement('textarea');
+            area.value = email;
+            area.setAttribute('readonly', '');
+            area.style.position = 'fixed';
+            area.style.opacity = '0';
+            document.body.appendChild(area);
+            area.select();
+            try { copied = document.execCommand('copy'); } catch { copied = false; }
+            document.body.removeChild(area);
+          }
+          if (copyLabel) copyLabel.textContent = copied ? 'Copied' : email;
+          if (defaultIcon && doneIcon && copied) {
+            defaultIcon.hidden = true;
+            doneIcon.hidden = false;
+          }
+          if (liveStatus) liveStatus.textContent = copied ? `${email} copied to clipboard` : email;
+          clearTimeout(copyTimer);
+          copyTimer = setTimeout(() => {
+            if (copyLabel) copyLabel.textContent = 'Copy';
+            if (defaultIcon && doneIcon) {
+              defaultIcon.hidden = false;
+              doneIcon.hidden = true;
             }
-            if (copyLabel) copyLabel.textContent = copied ? 'Copied' : email;
-            if (defaultIcon && doneIcon && copied) {
-              defaultIcon.hidden = true;
-              doneIcon.hidden = false;
-            }
-            if (liveStatus) liveStatus.textContent = copied ? `${email} copied to clipboard` : email;
-            clearTimeout(copyTimer);
-            copyTimer = setTimeout(() => {
-              if (copyLabel) copyLabel.textContent = 'Copy';
-              if (defaultIcon && doneIcon) {
-                defaultIcon.hidden = false;
-                doneIcon.hidden = true;
-              }
-              if (liveStatus) liveStatus.textContent = '';
-            }, 2200);
-          });
+            if (liveStatus) liveStatus.textContent = '';
+          }, 2200);
         }
 
-        // 4. Interactive Career Timeline
+        if (copyBtn) {
+          copyBtn.addEventListener('click', copyEmailAddress);
+        }
+
+        // 6. Interactive Career Timeline + Jump Helper
         const segments = [...document.querySelectorAll('.timeline-segment')];
         const slices = [...document.querySelectorAll('[data-tenure-slice]')];
         const readoutCompany = document.querySelector('[data-readout-company]');
@@ -174,6 +270,25 @@ const personSchema = {
         const readoutRoles = document.querySelector('[data-readout-roles]');
         const readoutJump = document.querySelector('[data-readout-jump]');
         let highlightTimer;
+
+        function jumpToTarget(targetId) {
+          if (!targetId) return;
+          const targetEl = document.getElementById(targetId);
+          if (!targetEl) return;
+          requestAnimationFrame(() => {
+            targetEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
+            if (targetEl.classList.contains('job-record')) {
+              document.querySelectorAll('.job-record[data-highlighted]').forEach((el) => {
+                el.removeAttribute('data-highlighted');
+              });
+              targetEl.setAttribute('data-highlighted', 'true');
+              clearTimeout(highlightTimer);
+              highlightTimer = setTimeout(() => {
+                targetEl.removeAttribute('data-highlighted');
+              }, 1600);
+            }
+          });
+        }
 
         function activateTenure(segment) {
           const tenureId = segment.getAttribute('data-tenure');
@@ -203,26 +318,134 @@ const personSchema = {
           segment.addEventListener('focus', () => activateTenure(segment));
           segment.addEventListener('click', () => {
             activateTenure(segment);
-            const targetId = segment.getAttribute('data-target');
-            const targetEl = targetId ? document.getElementById(targetId) : null;
-            if (targetEl) {
-              targetEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
-              document.querySelectorAll('.job-record[data-highlighted]').forEach((el) => {
-                el.removeAttribute('data-highlighted');
-              });
-              targetEl.setAttribute('data-highlighted', 'true');
-              clearTimeout(highlightTimer);
-              highlightTimer = setTimeout(() => {
-                targetEl.removeAttribute('data-highlighted');
-              }, 1600);
-            }
+            jumpToTarget(segment.getAttribute('data-target'));
           });
         });
 
-        // 5. Sticky header elevation + Section Scrollspy
+        // 7. Command Palette (<dialog>)
+        const palette = document.getElementById('command-palette');
+        const paletteInput = document.querySelector('[data-palette-input]');
+        const paletteEmpty = document.querySelector('[data-palette-empty]');
+        const paletteOpenBtn = document.querySelector('[data-command-open]');
+        const paletteCloseBtn = document.querySelector('[data-palette-close]');
+        const commandItems = [...document.querySelectorAll('.command-item')];
+        const groupLabels = [...document.querySelectorAll('[data-palette-group]')];
+        let activeCommandIndex = 0;
+
+        function visibleCommands() {
+          return commandItems.filter((item) => !item.closest('li')?.hidden);
+        }
+
+        function setActiveCommand(index) {
+          const list = visibleCommands();
+          commandItems.forEach((item) => item.removeAttribute('data-selected'));
+          if (list.length === 0) {
+            activeCommandIndex = -1;
+            return;
+          }
+          activeCommandIndex = ((index % list.length) + list.length) % list.length;
+          const active = list[activeCommandIndex];
+          active.setAttribute('data-selected', 'true');
+          active.scrollIntoView({ block: 'nearest' });
+        }
+
+        function filterCommands(query) {
+          const q = query.trim().toLowerCase();
+          commandItems.forEach((item) => {
+            const haystack = `${item.textContent || ''} ${item.getAttribute('data-keywords') || ''}`.toLowerCase();
+            const li = item.closest('li');
+            if (li) li.hidden = q.length > 0 && !haystack.includes(q);
+          });
+          groupLabels.forEach((label) => {
+            const ul = label.nextElementSibling;
+            if (ul) {
+              const anyVisible = [...ul.querySelectorAll('li')].some((li) => !li.hidden);
+              label.hidden = !anyVisible;
+              ul.hidden = !anyVisible;
+            }
+          });
+          if (paletteEmpty) {
+            paletteEmpty.hidden = visibleCommands().length > 0;
+          }
+          setActiveCommand(0);
+        }
+
+        function openPalette() {
+          if (!palette || palette.open) return;
+          if (paletteInput) paletteInput.value = '';
+          filterCommands('');
+          palette.showModal();
+          requestAnimationFrame(() => paletteInput?.focus());
+        }
+
+        function executeCommand(item) {
+          if (!item || !palette) return;
+          const cmd = item.getAttribute('data-cmd');
+          const target = item.getAttribute('data-target');
+          palette.close();
+          if (cmd === 'email') {
+            window.location.href = 'mailto:contact@hollander.one';
+          } else if (cmd === 'copy') {
+            copyEmailAddress();
+          } else if (cmd === 'theme') {
+            applyThemeToggle(null);
+          } else if (cmd === 'print') {
+            window.print();
+          } else if (cmd === 'toggle-all') {
+            toggleAllDisclosures();
+          } else if (cmd === 'jump' && target) {
+            jumpToTarget(target);
+          }
+        }
+
+        if (paletteOpenBtn) paletteOpenBtn.addEventListener('click', openPalette);
+        if (paletteCloseBtn) paletteCloseBtn.addEventListener('click', () => palette?.close());
+        if (paletteInput) {
+          paletteInput.addEventListener('input', () => filterCommands(paletteInput.value));
+          paletteInput.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowDown') {
+              event.preventDefault();
+              setActiveCommand(activeCommandIndex + 1);
+            } else if (event.key === 'ArrowUp') {
+              event.preventDefault();
+              setActiveCommand(activeCommandIndex - 1);
+            } else if (event.key === 'Enter') {
+              const list = visibleCommands();
+              if (activeCommandIndex >= 0 && list[activeCommandIndex]) {
+                event.preventDefault();
+                executeCommand(list[activeCommandIndex]);
+              }
+            }
+          });
+        }
+        commandItems.forEach((item) => {
+          item.addEventListener('click', () => executeCommand(item));
+        });
+        if (palette) {
+          palette.addEventListener('click', (event) => {
+            if (event.target === palette) palette.close();
+          });
+        }
+        document.addEventListener('keydown', (event) => {
+          if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+            event.preventDefault();
+            if (palette?.open) {
+              palette.close();
+            } else {
+              openPalette();
+            }
+          }
+        });
+
+        // 8. Sticky header elevation, Scroll Compass & Section Scrollspy
+        const compassEl = document.querySelector('[data-scroll-compass]');
         const updateHeaderScroll = () => {
           if (!header) return;
-          header.setAttribute('data-scrolled', window.scrollY > 8 ? 'true' : 'false');
+          const scrolled = window.scrollY > 8;
+          header.setAttribute('data-scrolled', scrolled ? 'true' : 'false');
+          if (!scrolled && compassEl) {
+            compassEl.textContent = '47.38° N · Zürich';
+          }
         };
         updateHeaderScroll();
         window.addEventListener('scroll', updateHeaderScroll, { passive: true });
@@ -236,7 +459,7 @@ const personSchema = {
           .filter(Boolean);
 
         if ('IntersectionObserver' in window && sections.length > 0) {
-          const observer = new IntersectionObserver(
+          const sectionObserver = new IntersectionObserver(
             (entries) => {
               const visible = entries
                 .filter((entry) => entry.isIntersecting)
@@ -253,10 +476,33 @@ const personSchema = {
             },
             { rootMargin: '-20% 0px -65% 0px', threshold: 0 }
           );
-          sections.forEach((section) => observer.observe(section));
+          sections.forEach((section) => sectionObserver.observe(section));
         }
 
-        // 6. Live Zürich local time
+        const jobRecords = [...document.querySelectorAll('.job-record')];
+        if ('IntersectionObserver' in window && compassEl && jobRecords.length > 0) {
+          const roleObserver = new IntersectionObserver(
+            (entries) => {
+              if (window.scrollY < 160) {
+                compassEl.textContent = '47.38° N · Zürich';
+                return;
+              }
+              const visible = entries
+                .filter((entry) => entry.isIntersecting)
+                .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+              if (visible.length === 0) return;
+              const el = visible[0].target;
+              const company = (el.getAttribute('data-company') || '').split('/')[0].trim();
+              const shortCompany = company.replace(' Krankenversicherung', '').replace(' AG', '');
+              const dates = el.getAttribute('data-dates') || '';
+              compassEl.textContent = `${dates} · ${shortCompany}`;
+            },
+            { rootMargin: '-25% 0px -60% 0px', threshold: 0 }
+          );
+          jobRecords.forEach((record) => roleObserver.observe(record));
+        }
+
+        // 9. Live Zürich local time
         const clockEl = document.querySelector('[data-zurich-time]');
         if (clockEl) {
           const formatter = new Intl.DateTimeFormat('en-GB', {

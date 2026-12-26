@@ -147,6 +147,17 @@ try {
   const parsedSchema = JSON.parse(jsonLd || '{}');
   assert.equal(parsedSchema.name, 'Gunnar Hollander');
 
+  // WebGL2 / Topo canvas check
+  const topoBox = await page.locator('[data-topo-canvas]').boundingBox();
+  assert(topoBox && topoBox.width > 100 && topoBox.height > 100, 'Topo canvas did not render');
+
+  // Command Palette check
+  await page.locator('[data-command-open]').click();
+  assert.equal(await page.locator('#command-palette').evaluate((el) => el.open), true);
+  await page.locator('[data-palette-input]').fill('ETH');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#command-palette').evaluate((el) => el.open), false);
+
   // Copy email check
   await page.locator('[data-copy-email]').click();
   await page.waitForFunction(() => {
@@ -198,6 +209,8 @@ try {
   assert(anchorsValid, 'A fragment link has no target');
 
   results.interactions = {
+    topoCanvas: 'rendered non-zero',
+    commandPalette: 'open, filter, and enter-jump passed',
     disclosures: 'mouse, keyboard, and expand-all passed',
     timeline: 'hover readout update passed',
     copyEmail: 'clipboard action passed',
@@ -212,7 +225,32 @@ try {
     assert(value >= 4.5, `${name} contrast ${value}:1 is below 4.5:1`);
   }
 
-  results.performance = await page.evaluate(() => {
+  // Switch to Obsidian Dark Theme and verify contrast + screenshots
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.locator('[data-theme-toggle]').click();
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  await page.waitForTimeout(550);
+  results.contrastDark = await contrastChecks(page);
+  for (const [name, value] of Object.entries(results.contrastDark)) {
+    assert(value >= 4.5, `dark ${name} contrast ${value}:1 is below 4.5:1`);
+  }
+  await page.screenshot({ path: resolve(reviewDir, 'desktop-dark.png'), fullPage: true, animations: 'disabled' });
+  await context.close();
+
+  // Mobile Obsidian Dark Theme screenshot
+  const mobileDark = await openPage(375);
+  await mobileDark.page.locator('[data-theme-toggle]').click();
+  await mobileDark.page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  await mobileDark.page.waitForTimeout(550);
+  const mobileDarkMetrics = await layoutMetrics(mobileDark.page);
+  assert(mobileDarkMetrics.documentWidth <= 376, `Dark mobile overflow: ${mobileDarkMetrics.documentWidth}px`);
+  assert.equal(mobileDarkMetrics.smallTargets.length, 0, `Dark mobile undersized targets: ${JSON.stringify(mobileDarkMetrics.smallTargets)}`);
+  await mobileDark.page.screenshot({ path: resolve(reviewDir, 'mobile-dark.png'), fullPage: true, animations: 'disabled' });
+  await mobileDark.context.close();
+
+  // Re-open 1440 for performance metrics
+  const perfSession = await openPage(1440);
+  results.performance = await perfSession.page.evaluate(() => {
     const navigation = performance.getEntriesByType('navigation')[0];
     const resources = performance.getEntriesByType('resource');
     return {
@@ -224,7 +262,7 @@ try {
       resources: resources.map((resource) => ({ name: resource.name.split('/').pop(), encodedBodyBytes: resource.encodedBodySize })),
     };
   });
-  await context.close();
+  await perfSession.context.close();
 
   const printSession = await openPage(794, 1123);
   await printSession.page.emulateMedia({ media: 'print' });

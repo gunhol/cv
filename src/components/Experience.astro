@@ -20,6 +20,7 @@ const { experiences } = Astro.props;
       <span data-toggle-all-label>Expand all</span>
     </button>
   </div>
+
   <div class="job-list">
     {experiences.map((experience, index) => {
       const isCurrent = experience.endDate === 'Present';
@@ -32,6 +33,7 @@ const { experiences } = Astro.props;
           class="job-record"
           id={roleId}
           data-company={experience.company}
+          data-dates={`${experience.startDate} → ${experience.endDate}`}
           data-continued={isContinued ? 'true' : undefined}
         >
           <div class="job-date-col">
@@ -44,14 +46,17 @@ const { experiences } = Astro.props;
             {isCurrent && <span class="job-status-mobile">Current</span>}
           </div>
           <div class="job-main">
-            <h3>{experience.role}</h3>
+            <div class="job-title-row">
+              <h3>{experience.role}</h3>
+              {isCurrent && <p class="job-status">Current</p>}
+            </div>
             <p class="job-company">{experience.company}</p>
             <p class="job-location">{experience.location}</p>
             {experience.description && experience.description.length > 0 && (
               <details class="responsibilities" data-responsibilities>
                 <summary>
-                  <span class="when-closed">View responsibilities ({experience.description.length})</span>
-                  <span class="when-open">Hide responsibilities</span>
+                  <span class="when-closed">Show details</span>
+                  <span class="when-open">Hide details</span>
                   <Icon name="chevron" />
                 </summary>
                 <div class="responsibilities-body">
@@ -62,7 +67,6 @@ const { experiences } = Astro.props;
               </details>
             )}
           </div>
-          {isCurrent && <p class="job-status">Current</p>}
         </article>
       );
     })}

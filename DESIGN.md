@@ -1,6 +1,6 @@
 ---
 name: Gunnar Hollander CV
-description: The Swiss Monograph, a warm archival editorial CV system.
+description: Spatial Swiss Instrument, a warm archival editorial CV with live WebGL2 Swisstopo contours, View Transitions theme morphing, and a Cmd+K command palette.
 colors:
   ground: "oklch(97.2% 0.011 80)"
   surface: "oklch(99.3% 0.004 80)"
@@ -12,6 +12,11 @@ colors:
   accent-hover: "oklch(41.5% 0.185 29)"
   accent-text: "oklch(44% 0.18 29)"
   accent-soft: "oklch(94.5% 0.036 34)"
+  dark-ground: "oklch(15% 0.008 65)"
+  dark-surface: "oklch(19% 0.009 65)"
+  dark-tint: "oklch(22.5% 0.011 65)"
+  dark-ink: "oklch(93.5% 0.008 75)"
+  dark-muted: "oklch(72% 0.012 72)"
 typography:
   display:
     fontFamily: "'Newsreader Variable', Georgia, serif"
@@ -65,7 +70,7 @@ spacing:
   lg: "24px"
   xl: "32px"
   2xl: "48px"
-  3xl: "72px"
+  3xl: "56px"
 components:
   button-primary:
     backgroundColor: "{colors.accent}"
@@ -84,34 +89,22 @@ components:
     textColor: "{colors.ink}"
     typography: "{typography.body}"
     rounded: "{rounded.sheet}"
-    padding: "44px"
+    padding: "32px 36px"
 ---
 
 # Design System: Gunnar Hollander CV
 
 ## Overview
 
-**Creative North Star: "The Swiss Monograph"**
+**Creative North Star: "Spatial Swiss Instrument"**
 
-The system pairs Swiss editorial typographic discipline with warm archival paper surfaces. `Newsreader Variable` gives the masthead and section headings editorial authority, while `Instrument Sans Variable` handles dense career scanning, tabular dates, and interactive controls. Swiss Vermilion is reserved strictly for primary actions, active markers, and disclosure affordances.
+This system builds on Swiss editorial typographic discipline (`Newsreader Variable` + `Instrument Sans Variable`) with live browser-native instrumentation: a WebGL2 Swisstopo Zürich contour relief behind the masthead, circular View Transitions morphing between Daylight Paper and Obsidian Studio themes, scroll-driven chronology compass, and a `⌘K` command palette.
 
-Instead of wrapping every role in repetitive rounded boxes, experience and education use crisp architectural hairline rows separated by tonal rules. A proportional interactive career ribbon (2012 to Present) summarizes employer tenures at a glance and connects directly to the full chronological ledger.
+## Themes & Colors
 
-## Colors
+- **Daylight Paper (Default)**: Warm Paper ground (`{colors.ground}`), Vellum sheets (`{colors.surface}`), Stone Tint dossier (`{colors.tint}`), Espresso Ink (`{colors.ink}`), and Swiss Vermilion actions (`{colors.accent}`).
+- **Obsidian Studio (Dark)**: Warm Obsidian ground (`{colors.dark-ground}`), Slate sheets (`{colors.dark-surface}`), Stone Dark dossier (`{colors.dark-tint}`), Archival Ink (`{colors.dark-ink}`), and Swiss Vermilion actions.
 
-- **Warm Paper** (`{colors.ground}`): Page field and sticky header.
-- **Vellum** (`{colors.surface}`): Masthead, timeline sheet, and skill tokens.
-- **Stone Tint** (`{colors.tint}`): Right-hand profile dossier inset and inactive timeline segments.
-- **Espresso Ink** (`{colors.ink}`): Primary headings, body copy, and focus outlines.
-- **Warm Slate** (`{colors.muted}`): Dates, locations, durations, and supporting summaries.
-- **Hairline Rule** (`{colors.rule}`): Section and record dividers.
-- **Swiss Vermilion** (`{colors.accent}` / `{colors.accent-text}`): Primary email button, active Sanitas segment, disclosure triggers, and scroll-progress indicator.
+## Print
 
-## Typography
-
-- **Display & Headline**: `Newsreader Variable` (self-hosted), used for the candidate name and major section headings (`Experience`, `Technologies`, `Education`, `Career span`).
-- **UI & Body**: `Instrument Sans Variable` (self-hosted), used for roles, summaries, responsibilities, tabular dates, skill tokens, and navigation.
-
-## Layout & Print
-
-A centered 1180 px shell uses 16 px gutters on mobile and 32 px gutters from 768 px upward. Experience rows align into a 3-column grid (date/duration, role/company/disclosures, current status) on tablet and desktop. Printing strips navigation, interactive timeline controls, and chrome, expands all responsibility disclosures, and formats the full CV cleanly for A4 paper.
+Printing always forces Daylight Paper ink on white paper, hides interactive controls (theme toggle, command palette, timeline, contour canvas), expands all responsibility disclosures, and formats the complete 9-role CV for A4 paper.

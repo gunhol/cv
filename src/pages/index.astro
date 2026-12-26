@@ -5,6 +5,7 @@ import Profile from '../components/Profile.astro';
 import Experience from '../components/Experience.astro';
 import Technologies from '../components/Technologies.astro';
 import Education from '../components/Education.astro';
+import CommandPalette from '../components/CommandPalette.astro';
 import { cvData, buildCareerTimeline } from '../data/cv';
 
 const { personal } = cvData;
@@ -16,19 +17,30 @@ const tenures = buildCareerTimeline(cvData.experience);
 >
   <header class="site-header" data-site-header>
     <div class="header-inner">
-      <a class="brand" href="#top" aria-label="Gunnar Hollander, back to top">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <span>{personal.name}</span>
-      </a>
+      <div class="brand-cluster">
+        <a class="brand" href="#top" aria-label="Gunnar Hollander, back to top">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>{personal.name}</span>
+        </a>
+        <span class="scroll-compass" data-scroll-compass aria-hidden="true">47.38° N · Zürich</span>
+      </div>
       <nav class="section-nav" aria-label="CV sections">
         <a href="#experience">Experience</a>
         <a href="#technologies">Technologies</a>
         <a href="#education">Education</a>
       </nav>
       <div class="header-actions">
+        <button class="button button-quiet button-palette" type="button" data-command-open aria-label="Open quick navigation (Command K)">
+          <Icon name="command" />
+          <kbd>⌘K</kbd>
+        </button>
+        <button class="button button-quiet button-icon" type="button" data-theme-toggle aria-label="Switch color theme" aria-pressed="false">
+          <span class="theme-icon-moon"><Icon name="moon" /></span>
+          <span class="theme-icon-sun" hidden><Icon name="sun" /></span>
+        </button>
         <button class="button button-quiet" type="button" data-print aria-label="Print CV">
           <Icon name="print" />
-          <span>Print</span>
+          <span class="print-label">Print</span>
         </button>
         <a class="button button-primary header-email" href={`mailto:${personal.email}`} aria-label="Email Gunnar">
           <Icon name="mail" />
@@ -56,4 +68,6 @@ const tenures = buildCareerTimeline(cvData.experience);
       <a href="#top">Back to top</a>
     </div>
   </footer>
+
+  <CommandPalette experiences={cvData.experience} personal={personal} />
 </Layout>
