@@ -1,0 +1,71 @@
+---
+import type { CareerTenure } from '../data/cv';
+import { formatDuration } from '../data/cv';
+
+interface Props {
+  tenures: CareerTenure[];
+}
+
+const { tenures } = Astro.props;
+const currentTenure = tenures[tenures.length - 1];
+const currentDuration = formatDuration(currentTenure.startDate, currentTenure.endDate);
+const initialMeta = [
+  `${currentTenure.startDate} → ${currentTenure.endDate}`,
+  currentDuration,
+  currentTenure.location
+].filter(Boolean).join(' · ');
+---
+<div class="career-span" role="region" aria-labelledby="career-span-heading">
+  <div class="career-span-header">
+    <h2 id="career-span-heading">Career span</h2>
+    <span class="career-range">2012 → Present</span>
+  </div>
+
+  <div class="timeline-proportion-strip" aria-hidden="true">
+    {tenures.map((tenure) => (
+      <div
+        class="proportion-slice"
+        data-tenure-slice={tenure.id}
+        data-active={tenure.isCurrent ? 'true' : 'false'}
+        style={`flex: ${tenure.months} 1 0%`}
+      />
+    ))}
+  </div>
+
+  <div class="timeline-track" role="group" aria-label="Employer tenures from 2012 to Present">
+    {tenures.map((tenure) => {
+      const duration = formatDuration(tenure.startDate, tenure.endDate);
+      const startYear = tenure.startDate.split(' ')[1] ?? tenure.startDate;
+      return (
+        <button
+          type="button"
+          class="timeline-segment"
+          data-tenure={tenure.id}
+          data-target={tenure.firstRoleId}
+          data-company={tenure.company}
+          data-dates={`${tenure.startDate} → ${tenure.endDate}`}
+          data-duration={duration}
+          data-roles={tenure.roles.join(' · ')}
+          data-location={tenure.location}
+          data-active={tenure.isCurrent ? 'true' : 'false'}
+          aria-pressed={tenure.isCurrent ? 'true' : 'false'}
+          style={`--span-months: ${tenure.months}`}
+        >
+          <span class="segment-label">{tenure.shortLabel}</span>
+          <span class="segment-year">{startYear}</span>
+        </button>
+      );
+    })}
+  </div>
+
+  <div class="timeline-readout" aria-live="polite">
+    <div class="readout-main">
+      <p class="readout-company" data-readout-company>{currentTenure.company}</p>
+      <p class="readout-meta" data-readout-meta>{initialMeta}</p>
+      <p class="readout-roles" data-readout-roles>{currentTenure.roles.join(' · ')}</p>
+    </div>
+    <a class="readout-jump" href={`#${currentTenure.firstRoleId}`} data-readout-jump>
+      Jump to experience
+    </a>
+  </div>
+</div>

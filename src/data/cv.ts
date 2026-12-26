@@ -158,3 +158,145 @@ export const cvData = {
         }
     ]
 };
+
+export interface CareerTenure {
+    id: string;
+    company: string;
+    shortLabel: string;
+    startDate: string;
+    endDate: string | "Present";
+    months: number;
+    percentWidth: number;
+    roles: string[];
+    location: string;
+    isCurrent: boolean;
+    firstRoleId: string;
+}
+
+const MONTHS: Record<string, number> = {
+    Jan: 1,
+    Feb: 2,
+    Mar: 3,
+    Apr: 4,
+    May: 5,
+    Jun: 6,
+    Jul: 7,
+    Aug: 8,
+    Sep: 9,
+    Oct: 10,
+    Nov: 11,
+    Dec: 12
+};
+
+export function parseMonthYear(value: string): { year: number; month: number } {
+    if (value === "Present") {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = now.getMonth() + 1;
+        if (year < 2026 || (year === 2026 && month < 12)) {
+            return { year: 2026, month: 12 };
+        }
+        return { year, month };
+    }
+    const [monthName, yearStr] = value.trim().split(/\s+/);
+    const month = MONTHS[monthName] ?? 1;
+    const year = Number.parseInt(yearStr ?? "2026", 10);
+    return { year, month };
+}
+
+export function calcMonths(start: string, end: string | "Present"): number {
+    const s = parseMonthYear(start);
+    const e = parseMonthYear(end);
+    const diff = (e.year - s.year) * 12 + (e.month - s.month) + 1;
+    return Math.max(1, diff);
+}
+
+export function formatDuration(start: string, end: string | "Present"): string {
+    const totalMonths = calcMonths(start, end);
+    if (end === "Present" && totalMonths < 2) {
+        return "";
+    }
+    const years = Math.floor(totalMonths / 12);
+    const months = totalMonths % 12;
+    const parts: string[] = [];
+    if (years > 0) {
+        parts.push(`${years} ${years === 1 ? "yr" : "yrs"}`);
+    }
+    if (months > 0) {
+        parts.push(`${months} ${months === 1 ? "mo" : "mos"}`);
+    }
+    return parts.join(" ");
+}
+
+function shortCompanyLabel(company: string): string {
+    if (company.startsWith("Sanitas")) return "Sanitas";
+    if (company.startsWith("CLEO")) return "CLEO";
+    if (company.startsWith("Health Info Net")) return "HIN / AD Swiss";
+    if (company.startsWith("ETH")) return "ETH Zürich";
+    if (company.startsWith("SapientNitro")) return "SapientNitro";
+    if (company.startsWith("UBS")) return "UBS";
+    return company;
+}
+
+export function slugifyRole(index: number, company: string): string {
+    const slug = shortCompanyLabel(company)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+    return `role-${index}-${slug}`;
+}
+
+export function buildCareerTimeline(experiences: Experience[]): CareerTenure[] {
+    interface GroupDraft {
+        company: string;
+        shortLabel: string;
+        startDate: string;
+        endDate: string | "Present";
+        months: number;
+        roles: string[];
+        location: string;
+        isCurrent: boolean;
+        firstRoleId: string;
+    }
+
+    const groups: GroupDraft[] = [];
+
+    experiences.forEach((exp, index) => {
+        const prev = groups[groups.length - 1];
+        const expMonths = calcMonths(exp.startDate, exp.endDate);
+        if (prev && prev.company === exp.company) {
+            prev.startDate = exp.startDate;
+            prev.months += expMonths;
+            prev.roles.push(exp.role);
+        } else {
+            groups.push({
+                company: exp.company,
+                shortLabel: shortCompanyLabel(exp.company),
+                startDate: exp.startDate,
+                endDate: exp.endDate,
+                months: expMonths,
+                roles: [exp.role],
+                location: exp.location,
+                isCurrent: exp.endDate === "Present" || exp.status === "current",
+                firstRoleId: slugifyRole(index, exp.company)
+            });
+        }
+    });
+
+    const chronological = groups.reverse();
+    const totalMonths = chronological.reduce((sum, item) => sum + item.months, 0) || 1;
+
+    return chronological.map((group) => ({
+        id: group.firstRoleId.replace(/^role-\d+-/, "tenure-"),
+        company: group.company,
+        shortLabel: group.shortLabel,
+        startDate: group.startDate,
+        endDate: group.endDate,
+        months: group.months,
+        percentWidth: Math.round((group.months / totalMonths) * 1000) / 10,
+        roles: group.roles,
+        location: group.location,
+        isCurrent: group.isCurrent,
+        firstRoleId: group.firstRoleId
+    }));
+}

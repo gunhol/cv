@@ -5,17 +5,21 @@ import Profile from '../components/Profile.astro';
 import Experience from '../components/Experience.astro';
 import Technologies from '../components/Technologies.astro';
 import Education from '../components/Education.astro';
-import { cvData } from '../data/cv';
+import { cvData, buildCareerTimeline } from '../data/cv';
 
 const { personal } = cvData;
+const tenures = buildCareerTimeline(cvData.experience);
 ---
 <Layout
   title={`${personal.name} · ${personal.role}`}
   description="Gunnar Hollander is a Forward Deployed Engineer in Zürich with over a decade of software engineering experience across Swiss banking and healthcare."
 >
-  <header class="site-header">
+  <header class="site-header" data-site-header>
     <div class="header-inner">
-      <a class="brand" href="#top" aria-label="Gunnar Hollander, back to top">{personal.name}</a>
+      <a class="brand" href="#top" aria-label="Gunnar Hollander, back to top">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>{personal.name}</span>
+      </a>
       <nav class="section-nav" aria-label="CV sections">
         <a href="#experience">Experience</a>
         <a href="#technologies">Technologies</a>
@@ -32,20 +36,24 @@ const { personal } = cvData;
         </a>
       </div>
     </div>
+    <div class="scroll-progress" aria-hidden="true"></div>
   </header>
 
   <main id="main-content" class="page-shell">
-    <Profile personal={personal} />
+    <Profile personal={personal} tenures={tenures} />
     <Experience experiences={cvData.experience} />
     <Technologies skills={cvData.skills} />
     <Education education={cvData.education} />
   </main>
 
   <footer class="site-footer">
-    <div>
+    <div class="footer-identity">
       <strong>{personal.name}</strong>
       <span>{personal.location}</span>
     </div>
-    <a href="#top">Back to top</a>
+    <div class="footer-links">
+      <a href={`mailto:${personal.email}`}>{personal.email}</a>
+      <a href="#top">Back to top</a>
+    </div>
   </footer>
 </Layout>

@@ -15,8 +15,13 @@ const { skills } = Astro.props;
   <div class="skills-grid">
     {skills.map((category) => (
       <article class="skill-group">
-        <h3>{category.name}</h3>
-        <p>{category.skills.join(' · ')}</p>
+        <div class="skill-group-header">
+          <h3>{category.name}</h3>
+          <span class="skill-count">{category.skills.length}</span>
+        </div>
+        <ul class="skill-tokens" aria-label={category.name}>
+          {category.skills.map((skill) => <li>{skill}</li>)}
+        </ul>
       </article>
     ))}
   </div>

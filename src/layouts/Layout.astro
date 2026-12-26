@@ -1,6 +1,8 @@
 ---
-import '@fontsource-variable/nunito-sans';
+import '@fontsource-variable/newsreader';
+import '@fontsource-variable/instrument-sans';
 import '../styles/global.css';
+import { cvData } from '../data/cv';
 
 interface Props {
   title: string;
@@ -9,6 +11,25 @@ interface Props {
 
 const { title, description } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+
+const personSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: cvData.personal.name,
+  jobTitle: cvData.personal.role,
+  worksFor: {
+    '@type': 'Organization',
+    name: 'Sanitas Krankenversicherung'
+  },
+  email: `mailto:${cvData.personal.email}`,
+  address: {
+    '@type': 'PostalAddress',
+    addressLocality: 'Zürich',
+    addressCountry: 'CH'
+  },
+  url: canonical.toString(),
+  knowsLanguage: cvData.personal.languages
+};
 ---
 <!doctype html>
 <html lang="en">
@@ -16,20 +37,32 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#fff4e6" />
+    <meta name="theme-color" content="#f7f4ef" />
+    <meta property="og:type" content="profile" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical.toString()} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={canonical} />
     <title>{title}</title>
+    <script type="application/ld+json" set:html={JSON.stringify(personSchema)} />
   </head>
   <body id="top">
     <a class="skip-link" href="#main-content">Skip to content</a>
     <slot />
     <script is:inline>
       (() => {
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const disclosures = [...document.querySelectorAll('details[data-responsibilities]')];
+        const header = document.querySelector('[data-site-header]');
         let printState = [];
         let printing = false;
+        let bulkUpdating = false;
 
+        // 1. Print handling
         document.querySelectorAll('[data-print]').forEach((button) => {
           button.addEventListener('click', () => window.print());
         });
@@ -45,6 +78,201 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
           disclosures.forEach((detail, index) => { detail.open = printState[index]; });
           printing = false;
         });
+
+        // 2. Smooth disclosure open animation & Expand-All sync
+        const toggleAllBtn = document.querySelector('[data-toggle-all]');
+        const toggleAllLabel = document.querySelector('[data-toggle-all-label]');
+
+        function syncToggleAll() {
+          if (!toggleAllBtn || !toggleAllLabel || disclosures.length === 0) return;
+          const allOpen = disclosures.every((detail) => detail.open);
+          toggleAllBtn.setAttribute('aria-expanded', String(allOpen));
+          toggleAllLabel.textContent = allOpen ? 'Collapse all' : 'Expand all';
+        }
+
+        disclosures.forEach((detail) => {
+          detail.addEventListener('toggle', () => {
+            syncToggleAll();
+            if (printing || bulkUpdating || reducedMotion || !detail.open) return;
+            const body = detail.querySelector('.responsibilities-body');
+            if (!body || typeof body.animate !== 'function') return;
+            const height = body.scrollHeight;
+            body.animate(
+              [
+                { height: '0px', opacity: 0 },
+                { height: `${height}px`, opacity: 1 }
+              ],
+              { duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+            );
+          });
+        });
+
+        if (toggleAllBtn) {
+          toggleAllBtn.addEventListener('click', () => {
+            const shouldOpen = !disclosures.every((detail) => detail.open);
+            bulkUpdating = true;
+            disclosures.forEach((detail) => { detail.open = shouldOpen; });
+            bulkUpdating = false;
+            syncToggleAll();
+          });
+        }
+
+        // 3. Copy email with fallback
+        const copyBtn = document.querySelector('[data-copy-email]');
+        if (copyBtn) {
+          const copyLabel = copyBtn.querySelector('[data-copy-label]');
+          const defaultIcon = copyBtn.querySelector('.copy-icon-default');
+          const doneIcon = copyBtn.querySelector('.copy-icon-done');
+          const liveStatus = document.querySelector('[data-copy-status]');
+          let copyTimer;
+
+          copyBtn.addEventListener('click', async () => {
+            const email = copyBtn.getAttribute('data-copy-email') || '';
+            let copied = false;
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(email);
+                copied = true;
+              }
+            } catch {
+              copied = false;
+            }
+            if (!copied) {
+              const area = document.createElement('textarea');
+              area.value = email;
+              area.setAttribute('readonly', '');
+              area.style.position = 'fixed';
+              area.style.opacity = '0';
+              document.body.appendChild(area);
+              area.select();
+              try { copied = document.execCommand('copy'); } catch { copied = false; }
+              document.body.removeChild(area);
+            }
+            if (copyLabel) copyLabel.textContent = copied ? 'Copied' : email;
+            if (defaultIcon && doneIcon && copied) {
+              defaultIcon.hidden = true;
+              doneIcon.hidden = false;
+            }
+            if (liveStatus) liveStatus.textContent = copied ? `${email} copied to clipboard` : email;
+            clearTimeout(copyTimer);
+            copyTimer = setTimeout(() => {
+              if (copyLabel) copyLabel.textContent = 'Copy';
+              if (defaultIcon && doneIcon) {
+                defaultIcon.hidden = false;
+                doneIcon.hidden = true;
+              }
+              if (liveStatus) liveStatus.textContent = '';
+            }, 2200);
+          });
+        }
+
+        // 4. Interactive Career Timeline
+        const segments = [...document.querySelectorAll('.timeline-segment')];
+        const slices = [...document.querySelectorAll('[data-tenure-slice]')];
+        const readoutCompany = document.querySelector('[data-readout-company]');
+        const readoutMeta = document.querySelector('[data-readout-meta]');
+        const readoutRoles = document.querySelector('[data-readout-roles]');
+        const readoutJump = document.querySelector('[data-readout-jump]');
+        let highlightTimer;
+
+        function activateTenure(segment) {
+          const tenureId = segment.getAttribute('data-tenure');
+          segments.forEach((item) => {
+            const active = item === segment;
+            item.setAttribute('data-active', String(active));
+            item.setAttribute('aria-pressed', String(active));
+          });
+          slices.forEach((slice) => {
+            slice.setAttribute('data-active', String(slice.getAttribute('data-tenure-slice') === tenureId));
+          });
+          if (readoutCompany) readoutCompany.textContent = segment.getAttribute('data-company') || '';
+          if (readoutMeta) {
+            const parts = [
+              segment.getAttribute('data-dates'),
+              segment.getAttribute('data-duration'),
+              segment.getAttribute('data-location')
+            ].filter(Boolean);
+            readoutMeta.textContent = parts.join(' · ');
+          }
+          if (readoutRoles) readoutRoles.textContent = segment.getAttribute('data-roles') || '';
+          if (readoutJump) readoutJump.setAttribute('href', `#${segment.getAttribute('data-target') || 'experience'}`);
+        }
+
+        segments.forEach((segment) => {
+          segment.addEventListener('mouseenter', () => activateTenure(segment));
+          segment.addEventListener('focus', () => activateTenure(segment));
+          segment.addEventListener('click', () => {
+            activateTenure(segment);
+            const targetId = segment.getAttribute('data-target');
+            const targetEl = targetId ? document.getElementById(targetId) : null;
+            if (targetEl) {
+              targetEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
+              document.querySelectorAll('.job-record[data-highlighted]').forEach((el) => {
+                el.removeAttribute('data-highlighted');
+              });
+              targetEl.setAttribute('data-highlighted', 'true');
+              clearTimeout(highlightTimer);
+              highlightTimer = setTimeout(() => {
+                targetEl.removeAttribute('data-highlighted');
+              }, 1600);
+            }
+          });
+        });
+
+        // 5. Sticky header elevation + Section Scrollspy
+        const updateHeaderScroll = () => {
+          if (!header) return;
+          header.setAttribute('data-scrolled', window.scrollY > 8 ? 'true' : 'false');
+        };
+        updateHeaderScroll();
+        window.addEventListener('scroll', updateHeaderScroll, { passive: true });
+
+        const navLinks = [...document.querySelectorAll('.section-nav a')];
+        const sections = navLinks
+          .map((link) => {
+            const id = link.getAttribute('href')?.slice(1);
+            return id ? document.getElementById(id) : null;
+          })
+          .filter(Boolean);
+
+        if ('IntersectionObserver' in window && sections.length > 0) {
+          const observer = new IntersectionObserver(
+            (entries) => {
+              const visible = entries
+                .filter((entry) => entry.isIntersecting)
+                .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+              if (visible.length === 0) return;
+              const activeId = visible[0].target.id;
+              navLinks.forEach((link) => {
+                if (link.getAttribute('href') === `#${activeId}`) {
+                  link.setAttribute('aria-current', 'location');
+                } else {
+                  link.removeAttribute('aria-current');
+                }
+              });
+            },
+            { rootMargin: '-20% 0px -65% 0px', threshold: 0 }
+          );
+          sections.forEach((section) => observer.observe(section));
+        }
+
+        // 6. Live Zürich local time
+        const clockEl = document.querySelector('[data-zurich-time]');
+        if (clockEl) {
+          const formatter = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Europe/Zurich',
+            hour: '2-digit',
+            minute: '2-digit',
+            timeZoneName: 'short'
+          });
+          const updateClock = () => {
+            if (document.visibilityState === 'hidden') return;
+            clockEl.textContent = `${formatter.format(new Date())} local`;
+          };
+          updateClock();
+          setInterval(updateClock, 30000);
+          document.addEventListener('visibilitychange', updateClock);
+        }
       })();
     </script>
   </body>

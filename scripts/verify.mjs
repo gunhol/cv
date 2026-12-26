@@ -39,7 +39,7 @@ const address = server.address();
 assert(address && typeof address === 'object');
 const baseUrl = `http://127.0.0.1:${address.port}`;
 
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, channel: 'chromium' });
 const consoleErrors = [];
 const failedResponses = [];
 const results = { viewports: {}, interactions: {}, contrast: {}, performance: {}, print: {} };
@@ -89,7 +89,7 @@ async function checkViewport(width, screenshotName) {
   assert(metrics.bodyWidth <= width + 1, `Body overflow at ${width}px: ${metrics.bodyWidth}px`);
   assert.equal(metrics.smallTargets.length, 0, `Undersized targets at ${width}px: ${JSON.stringify(metrics.smallTargets)}`);
   if (screenshotName) {
-    await page.screenshot({ path: resolve(reviewDir, screenshotName), fullPage: true });
+    await page.screenshot({ path: resolve(reviewDir, screenshotName), fullPage: true, animations: 'disabled' });
   }
   results.viewports[width] = metrics;
   await context.close();
@@ -119,9 +119,11 @@ async function contrastChecks(page) {
     const style = (selector) => getComputedStyle(document.querySelector(selector));
     return {
       body: ratio(style('body').color, style('body').backgroundColor),
-      mutedOnSurface: ratio(style('.profile-summary').color, style('.profile-record').backgroundColor),
+      mutedOnSurface: ratio(style('.profile-summary').color, style('.profile-masthead').backgroundColor),
+      dossierMuted: ratio(style('.dossier-item dt').color, style('.profile-dossier').backgroundColor),
       primaryButton: ratio(style('.button-primary').color, style('.button-primary').backgroundColor),
-      disclosure: ratio(style('.responsibilities summary').color, style('.job-record').backgroundColor),
+      quietButton: ratio(style('.button-quiet').color, style('.button-quiet').backgroundColor),
+      disclosure: ratio(style('.responsibilities summary').color, style('body').backgroundColor),
       navigation: ratio(style('.section-nav a').color, style('.site-header').backgroundColor),
     };
   });
@@ -139,13 +141,36 @@ try {
   assert.equal(await page.locator('.job-record').first().locator('h3').textContent(), 'Forward Deployed Engineer');
   assert.equal(await page.locator('.job-status').textContent(), 'Current');
   assert.equal(await page.locator('.header-email').getAttribute('href'), 'mailto:contact@hollander.one');
-  assert.equal(await page.locator('body').textContent().then((text) => text.includes('upcoming')), false);
+  assert.equal(await page.locator('body').textContent().then((text) => text.toLowerCase().includes('upcoming')), false);
 
+  const jsonLd = await page.locator('script[type="application/ld+json"]').textContent();
+  const parsedSchema = JSON.parse(jsonLd || '{}');
+  assert.equal(parsedSchema.name, 'Gunnar Hollander');
+
+  // Copy email check
+  await page.locator('[data-copy-email]').click();
+  await page.waitForFunction(() => {
+    const el = document.querySelector('[data-copy-label]');
+    return el && (el.textContent === 'Copied' || el.textContent === 'contact@hollander.one');
+  });
+
+  // Timeline segment interaction check
+  const cleoSegment = page.locator('.timeline-segment[data-tenure="tenure-cleo"]');
+  await cleoSegment.hover();
+  assert.equal(await page.locator('[data-readout-company]').textContent(), 'CLEO AG / nu.education');
+
+  // Expand all / Collapse all check
+  await page.locator('[data-toggle-all]').click();
+  assert.equal(await page.locator('details[data-responsibilities][open]').count(), 4);
+  await page.locator('[data-toggle-all]').click();
+  assert.equal(await page.locator('details[data-responsibilities][open]').count(), 0);
+
+  // Single disclosure mouse + keyboard check
   const firstDisclosure = page.locator('details[data-responsibilities]').first();
   await firstDisclosure.locator('summary').click();
   assert.equal(await firstDisclosure.evaluate((element) => element.open), true);
   assert(await firstDisclosure.locator('ul').isVisible());
-  await page.locator('.job-record').first().screenshot({ path: resolve(reviewDir, 'detail-open.png') });
+  await page.locator('.job-record').first().screenshot({ path: resolve(reviewDir, 'detail-open.png'), animations: 'disabled' });
   await firstDisclosure.locator('summary').focus();
   await page.keyboard.press('Enter');
   assert.equal(await firstDisclosure.evaluate((element) => element.open), false);
@@ -173,12 +198,14 @@ try {
   assert(anchorsValid, 'A fragment link has no target');
 
   results.interactions = {
-    disclosures: 'mouse and keyboard passed',
+    disclosures: 'mouse, keyboard, and expand-all passed',
+    timeline: 'hover readout update passed',
+    copyEmail: 'clipboard action passed',
     navigation: 'all three section links passed',
     printButton: 'passed',
     emailLinks: 'sticky header mailto link verified',
     anchors: 'all fragment targets exist',
-    content: 'nine roles and current role verified',
+    content: 'nine roles, current role, and JSON-LD verified',
   };
   results.contrast = await contrastChecks(page);
   for (const [name, value] of Object.entries(results.contrast)) {
@@ -205,11 +232,11 @@ try {
   const printState = await printSession.page.evaluate(() => ({
     allOpen: [...document.querySelectorAll('details[data-responsibilities]')].every((detail) => detail.open),
     headerHidden: getComputedStyle(document.querySelector('.site-header')).display === 'none',
-    mobileEmailAbsent: !document.querySelector('.mobile-email'),
+    timelineHidden: getComputedStyle(document.querySelector('.career-span')).display === 'none',
     summaryHidden: getComputedStyle(document.querySelector('.responsibilities summary')).display === 'none',
   }));
-  assert(printState.allOpen && printState.headerHidden && printState.mobileEmailAbsent && printState.summaryHidden);
-  await printSession.page.screenshot({ path: resolve(reviewDir, 'print.png'), fullPage: true });
+  assert(printState.allOpen && printState.headerHidden && printState.timelineHidden && printState.summaryHidden);
+  await printSession.page.screenshot({ path: resolve(reviewDir, 'print.png'), fullPage: true, animations: 'disabled' });
   await printSession.page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   assert.equal(await printSession.page.locator('details[open]').count(), 0);
   results.print = printState;
